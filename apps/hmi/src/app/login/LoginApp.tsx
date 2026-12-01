@@ -13,7 +13,7 @@ import { BEATS } from "./beats";
 import type { Frame } from "./LoginScene";
 import { AccountForm, BeatCard, ErrorBanner, GatewayStatus, ROLES, RolePicker, SiteClock, Vitals } from "./parts";
 import { useSiteStatus } from "./useSiteStatus";
-import { IconButton, Tooltip } from "@/ui";
+import { IconButton, Tabs, Tooltip } from "@/ui";
 
 const LoginScene = dynamic(() => import("./LoginScene"), { ssr: false });
 
@@ -212,16 +212,10 @@ export default function LoginApp() {
             </div>
 
             {status.demo && (
-              <div className="seg login-tabs" role="tablist" aria-label="How to sign in">
-                {(["demo", "account"] as Tab[]).map((t) => (
-                  <button key={t} role="tab" id={`tab-${t}`} aria-selected={effectiveTab === t} aria-controls="signin-panel" className={effectiveTab === t ? "on" : ""} onClick={() => chooseTab(t)} disabled={busy !== null}>
-                    {t === "demo" ? "Demo roles" : "Account"}
-                  </button>
-                ))}
-              </div>
+              <Tabs className="login-tabs" label="How to sign in" panelId="signin-panel" value={effectiveTab} onChange={(t) => chooseTab(t as Tab)} disabled={busy !== null} tabs={[{ id: "demo", label: "Demo roles" }, { id: "account", label: "Account" }]} />
             )}
 
-            <div id="signin-panel" role={status.demo ? "tabpanel" : undefined} aria-labelledby={status.demo ? `tab-${effectiveTab}` : undefined}>
+            <div id="signin-panel" role={status.demo ? "tabpanel" : undefined} aria-labelledby={status.demo ? `signin-panel-tab-${effectiveTab}` : undefined}>
               {status.online === null ? (
                 <div className="login-wait" aria-hidden>
                   {[0, 1, 2, 3].map((i) => (

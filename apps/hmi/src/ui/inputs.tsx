@@ -36,10 +36,13 @@ export interface SegmentedControlProps<T extends string = string> {
   labels?: Record<string, ReactNode>;
   disabled?: boolean;
   reason?: string;
+  /** "lg": options with an icon show only the icon below the lg breakpoint, with the label as name and tooltip (a
+   * toolbar over the 3D view that must stay small on a laptop) */
+  iconLabels?: "lg";
   className?: string;
 }
 
-export function SegmentedControl<T extends string = string>({ label, value, options, onChange, size = "md", fill, point, labels, disabled, reason, className }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string = string>({ label, value, options, onChange, size = "md", fill, point, labels, disabled, reason, iconLabels, className }: SegmentedControlProps<T>) {
   const pc = usePointControl(point);
   const bound = Boolean(point);
   const opts: SegOption<T>[] = options ?? ((pc.def?.enum ?? []) as T[]).map((v) => ({ value: v, label: labels?.[v] ?? v }));
@@ -78,6 +81,7 @@ export function SegmentedControl<T extends string = string>({ label, value, opti
         const on = o.value === current;
         const waiting = bound && pc.pending === o.value && !on;
         const optOff = off || Boolean(o.disabled);
+        const collapse = iconLabels && o.icon && typeof o.label === "string";
         const btn = (
           <button
             key={o.value}
@@ -89,13 +93,15 @@ export function SegmentedControl<T extends string = string>({ label, value, opti
             aria-checked={on}
             aria-busy={waiting || undefined}
             aria-disabled={optOff || undefined}
+            aria-label={collapse ? (o.label as string) : undefined}
             tabIndex={o.value === focusable ? 0 : -1}
             onClick={() => choose(o)}
           >
             {waiting ? <span className="spinner" aria-hidden /> : o.icon ? <o.icon className="ic" aria-hidden /> : null}
-            <span className="seg-label">{o.label}</span>
+            <span className={cx("seg-label", collapse && "hidden lg:inline")}>{o.label}</span>
           </button>
         );
+        if (collapse && typeof o.disabled !== "string") return <Tooltip key={o.value} content={o.label} describe={false}>{btn}</Tooltip>;
         return typeof o.disabled === "string" ? (
           <Tooltip key={o.value} content={o.disabled}>
             {btn}

@@ -70,30 +70,34 @@ export interface IconButtonProps extends Omit<ComponentPropsWithRef<"button">, "
   label: string;
   /** shown in the tooltip's key cap ("M") */
   shortcut?: string;
-  /** xs only for inline row actions */
-  size?: "xs" | "sm" | "md";
+  /** xs only for inline row actions; lg for a primary action beside a big value (the power button) */
+  size?: "xs" | "sm" | "md" | "lg";
   /** ctl-border edge and panel-2 fill (the stepper's − and +) */
   bordered?: boolean;
   /** toggle: accent-soft fill and accent-text icon while on */
   pressed?: boolean;
   reason?: string;
+  /** a command in flight: a spinner replaces the icon and the button takes no clicks */
+  loading?: boolean;
   /** false when the label is already visible next to it */
   tooltip?: boolean;
 }
 
-export function IconButton({ icon: Icon, label, shortcut, size = "md", bordered, pressed, disabled, reason, className, type = "button", tooltip = true, onClick, ...rest }: IconButtonProps) {
+export function IconButton({ icon: Icon, label, shortcut, size = "md", bordered, pressed, disabled, reason, loading, className, type = "button", tooltip = true, onClick, ...rest }: IconButtonProps) {
+  const blocked = Boolean(disabled || loading);
   const btn = (
     <button
       type={type}
       className={cx("icon-btn", size !== "md" && `icon-btn-${size}`, bordered && "icon-btn-bordered", className)}
       aria-label={label}
       aria-pressed={pressed}
-      aria-disabled={disabled || undefined}
+      aria-busy={loading || undefined}
+      aria-disabled={blocked || undefined}
       disabled={Boolean(disabled) && !reason}
-      onClick={disabled ? (e: MouseEvent<HTMLButtonElement>) => e.preventDefault() : onClick}
+      onClick={blocked ? (e: MouseEvent<HTMLButtonElement>) => e.preventDefault() : onClick}
       {...rest}
     >
-      <Icon className="ic" aria-hidden />
+      {loading ? <span className="spinner" aria-hidden /> : <Icon className="ic" aria-hidden />}
     </button>
   );
   if (!tooltip) return btn;

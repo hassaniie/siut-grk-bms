@@ -206,6 +206,32 @@
     --ib-size: var(--control-xs);
     --ib-icon: var(--icon-xs);
   }
+  .icon-btn-lg {
+    --ib-size: var(--control-lg);
+    --ib-icon: var(--icon-lg);
+  }
+  .icon-btn .spinner {
+    width: var(--ib-icon);
+    height: var(--ib-icon);
+  }
+  /* the power button: round, and filled with ink while the equipment is on (on/off is its own state, not a selection) */
+  .icon-btn-power {
+    border-radius: var(--radius-full);
+    border-color: var(--line-2);
+  }
+  .icon-btn-power[aria-pressed="true"],
+  .icon-btn-power[aria-pressed="true"]:hover:not(:disabled):not([aria-disabled="true"]) {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--ink-inv);
+  }
+  .icon-btn-power[aria-pressed="true"]:hover:not(:disabled):not([aria-disabled="true"]) {
+    opacity: var(--opacity-hover-ink);
+  }
+  .icon-btn-power[aria-pressed="true"] .spinner {
+    border-color: color-mix(in srgb, var(--ink-inv) 30%, transparent);
+    border-top-color: var(--ink-inv);
+  }
 
   /* ---------------------------------------------------------------- SegmentedControl and Tabs (one look, two roles)
      Options sit inset in their tray with a small gap, and the chosen one takes the accent tint, the same as a pressed

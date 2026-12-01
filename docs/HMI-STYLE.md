@@ -160,7 +160,9 @@ both themes and both densities:
 
 - Actions: `Button` (secondary, primary, ghost, danger; sm, md, lg; pressed, loading; `reason` puts a disabled control's
   reason in its tooltip, `hint` and `shortcut` give it a tooltip; it is `type="button"` unless told otherwise) ·
-  `IconButton` (always labelled; its tooltip is the label and the shortcut) · `LinkButton` (a tag or a reading in running
+  `IconButton` (always labelled; its tooltip is the label and the shortcut; xs–lg, `pressed`, `loading` while a
+  command is in flight, `reason`; `icon-btn-power` is the round on/off look, ink-filled while on, which `PowerButton`
+  binds to a point) · `LinkButton` (a tag or a reading in running
   text that selects or opens what it names).
 - Inputs: `SegmentedControl` · `Switch` · `Checkbox` · `Radio` · `TextField` · `Select` (groups, search, typeahead) ·
   `Stepper` (`pending` while a write awaits its read-back) · `Slider` · `DateRangePicker` with `Calendar`. Given a
@@ -187,9 +189,9 @@ both themes and both densities:
 Every screen draws with these since migration phase 3; new code imports from `@/ui`. The older names still work as thin
 wrappers: `ui/primitives.tsx` (`Card`, `Value`, `Toggle`, `Seg`, `Spark` …), `systems/kit.tsx` (`StateChip`, `Led`,
 `Kv`, `AnalogBar`, `FillSpark`, `PagedTable`, `FilterChips`), `systems/controls.tsx` (`PointToggle`, `PointSeg`,
-`SetpointStepper`, `PointSlider`) and `systems/shared.tsx` (`PointSpark`); `PowerButton`, `WsLayout` and `RailCard` are
-unchanged. Old class names alias the new ones (`.btn-ink` is the primary button, `.btn.on` a pressed one,
-`.seg button.on` the selected segment, `.field.invalid` an error).
+`SetpointStepper`, `PointSlider`, `PowerButton`) and `systems/shared.tsx` (`PointSpark`); `WsLayout` and `RailCard` are
+app layout, not components. The old alias class names (`.btn-ink`, `.btn.on`, `.seg button.on`, `.field.invalid`) were
+removed on 2026-12-01: a pressed button is `pressed`, a chosen segment `aria-checked`, a chosen tab `aria-selected`.
 
 - Overlays (tooltips, menus, the calendar, dialogs) render into `<body>` and carry the theme and density of the
   sub-tree they open from (`useScope`), so they match a preview or gallery column in the other theme.
@@ -280,8 +282,10 @@ runs, and read live-data changes (a level, a forecast line, an alarm) for what t
 `tests/style/baseline-2026-12-01`.
 
 - **Components, not markup.** Actions are `Button`, `IconButton` or `LinkButton`; list lines are `ListRow`; tiles are
-  `Tile`; form controls are the `@/ui` inputs. A raw `<button>` is only for a system class with its own look
-  (`.dock-item`, `.fchip`, the 3D labels, the sign-in tour).
+  `Tile`; form controls are the `@/ui` inputs; a choice of views is `SegmentedControl` (the 3D view modes, with
+  `iconLabels="lg"` so a laptop shows icons only) or `Tabs` (`panelId` links the tabs to the panel they show, as on
+  the sign-in page). The floor stack is `ListRow`s. A raw `<button>` is only for a system class with its own look
+  (`.dock-item`, `.fchip`, the 3D labels, the sign-in tour steps, role cards and show-password eye).
 - **A button in a form needs `type="submit"`**: `Button` is `type="button"` unless told otherwise.
 - **Tooltips, not `title`.** Use `Tooltip`, or `hint` on a `Button`; a disabled control's reason goes in `reason`.
   A tooltip is for pointer users only: anything a screen reader needs (a column's full name, what a cell means) is in

@@ -1,11 +1,10 @@
 "use client";
 import { Power } from "lucide-react";
 import type { PointDef, Scalar } from "@bms/shared";
-import { writePoint } from "@/data/commands";
 import { useLive } from "@/data/live";
 import { useTag } from "@/data/tags";
 import { cap, fmt } from "@/lib/format";
-import { cx, SegmentedControl, Slider, Stepper, Switch, Tooltip, usePoint, useWritable } from "@/ui";
+import { IconButton, SegmentedControl, Slider, Stepper, Switch, usePoint, usePointControl } from "@/ui";
 
 export { usePoint, useWritable } from "@/ui";
 
@@ -15,17 +14,24 @@ export function PointToggle({ id, label }: { id: string; label?: string }) {
   return <Switch point={id} label={label ?? p?.name ?? ""} />;
 }
 
+/** Round on/off button bound to a writable point (IconButton, power look): pressed while on, a spinner while the
+ * command is in flight, and the reason in its tooltip when it can't be used. */
 export function PowerButton({ id }: { id: string }) {
-  const p = usePoint(id);
-  const ok = useWritable(p);
-  const [v, q] = useTag(id);
-  const on = Boolean(v);
+  const pc = usePointControl(id);
+  const waiting = pc.pending !== undefined;
+  const on = Boolean(waiting ? pc.pending : pc.value);
   return (
-    <Tooltip content={on ? "Switch off" : "Switch on"}>
-      <button type="button" aria-label={on ? "Switch off" : "Switch on"} aria-pressed={on} className={cx("flex h-11 w-11 items-center justify-center rounded-full border transition-colors disabled:opacity-disabled", on ? "border-ink bg-ink text-ink-inv" : "border-line-2 text-ink-2")} disabled={!ok || q === "bad"} onClick={() => void writePoint(id, !on)}>
-        <Power className="ic ic-lg" />
-      </button>
-    </Tooltip>
+    <IconButton
+      icon={Power}
+      size="lg"
+      className="icon-btn-power"
+      label={on ? "Switch off" : "Switch on"}
+      pressed={on}
+      loading={waiting}
+      disabled={!pc.writable || pc.quality === "bad"}
+      reason={pc.reason}
+      onClick={() => pc.write(!on)}
+    />
   );
 }
 

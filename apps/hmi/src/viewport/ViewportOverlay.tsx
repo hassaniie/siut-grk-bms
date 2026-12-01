@@ -1,5 +1,5 @@
 "use client";
-import { Box, Building2, Eye, Gauge, Layers3, Map, RotateCcw, Scan, ScanEye, Tags } from "lucide-react";
+import { Box, Building2, Eye, Gauge, Layers3, Map, RotateCcw, Scan, ScanEye, Tags, type LucideIcon } from "lucide-react";
 import { useMemo } from "react";
 import type { FloorId, Priority } from "@bms/shared";
 import { ftIn } from "@bms/shared";
@@ -13,7 +13,7 @@ import { useView, type SystemView, type ViewMode } from "@/state/view";
 import { stopBench, useBench } from "@/scene/bench";
 import { DeviceKey } from "./DeviceKey";
 import { HoverCard } from "./HoverCard";
-import { Button, cx, IconButton, PriorityMark, Tooltip } from "@/ui";
+import { Button, cx, IconButton, ListRow, PriorityMark, SegmentedControl, Tooltip } from "@/ui";
 
 export function ViewportOverlay() {
   return (
@@ -53,7 +53,7 @@ function FloorStack() {
           const on = floor === it.id;
           const p = worst[it.id];
           return (
-            <button key={it.id} onClick={() => selectFloor(it.id)} onPointerEnter={(e) => it.id !== "SITE" && useView.getState().setHover({ kind: "floor", id: it.id, x: (e.currentTarget as HTMLElement).offsetLeft + 120, y: (e.currentTarget as HTMLElement).offsetTop + 120 })} onPointerLeave={() => useView.getState().setHover(null)} className={`group flex min-h-control-sm items-center gap-2 rounded-xs px-1.5 py-1 ${on ? "bg-ink text-ink-inv" : "hover:bg-panel-3"}`}>
+            <ListRow key={it.id} selected={on} onClick={() => selectFloor(it.id)} onPointerEnter={(e) => it.id !== "SITE" && useView.getState().setHover({ kind: "floor", id: it.id, x: (e.currentTarget as HTMLElement).offsetLeft + 120, y: (e.currentTarget as HTMLElement).offsetTop + 120 })} onPointerLeave={() => useView.getState().setHover(null)} className={cx("group min-h-control-sm gap-2 rounded-xs border-b-0 px-1.5 py-1", on ? "bg-ink text-ink-inv" : "hover:bg-panel-3")}>
               <span className="flex w-9 flex-col gap-0.5">
                 {Array.from({ length: it.bars }).map((_, k) => (
                   <span key={k} className={cx("h-0.75 rounded-full", on ? "bg-ink-inv" : "bg-line-2")} />
@@ -64,7 +64,7 @@ function FloorStack() {
                 <span className={`block text-2xs ${on ? "" : "text-ink-3"}`}>{it.label}</span>
               </span>
               <span className="w-4">{p && <PriorityMark priority={p} size="sm" />}</span>
-            </button>
+            </ListRow>
           );
         })}
       </div>
@@ -94,11 +94,11 @@ function ViewControls() {
     if (!xray && mode !== "exterior") useView.getState().selectFloor(null);
     toggle("xray");
   };
-  const modes: { v: ViewMode; label: string; icon: React.ReactNode }[] = [
-    { v: "exterior", label: "Exterior", icon: <Building2 className="ic" /> },
-    { v: "exploded", label: "Exploded", icon: <Layers3 className="ic" /> },
-    { v: "floor", label: "Floor", icon: <Box className="ic" /> },
-    { v: "plan", label: "Plan", icon: <Map className="ic" /> },
+  const modes: { value: ViewMode; label: string; icon: LucideIcon }[] = [
+    { value: "exterior", label: "Exterior", icon: Building2 },
+    { value: "exploded", label: "Exploded", icon: Layers3 },
+    { value: "floor", label: "Floor", icon: Box },
+    { value: "plan", label: "Plan", icon: Map },
   ];
   return (
     <div className="absolute bottom-3 right-3 z-overlay flex flex-wrap items-center justify-end gap-2">
@@ -107,15 +107,7 @@ function ViewControls() {
           X-ray · {inAlarm ? `${inAlarm} room${inAlarm > 1 ? "s" : ""} in alarm` : "no room in alarm"}
         </span>
       )}
-      <div className="seg bg-panel-glass backdrop-blur" role="radiogroup" aria-label="View">
-        {modes.map((m) => (
-          <Tooltip key={m.v} content={m.label} describe={false}>
-            <button type="button" role="radio" aria-checked={mode === m.v} aria-label={m.label} className="flex items-center gap-1" onClick={() => setMode(m.v)}>
-              {m.icon}<span className="hidden lg:inline">{m.label}</span>
-            </button>
-          </Tooltip>
-        ))}
-      </div>
+      <SegmentedControl label="View" className="bg-panel-glass backdrop-blur" iconLabels="lg" value={mode} onChange={setMode} options={modes} />
       <div className="panel flex items-center gap-0.5 p-0.5 bg-panel-glass backdrop-blur">
         <IconButton icon={Scan} label="Isometric view" onClick={() => camera("iso")} />
         <IconButton icon={Eye} label="Front elevation" onClick={() => camera("front")} />

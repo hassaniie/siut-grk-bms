@@ -19,13 +19,19 @@ export interface TabsProps {
   label: string;
   /** Esc closes the workspace */
   onClose?: () => void;
+  /** the id of the panel the tabs show: each tab gets the id `${panelId}-tab-${tab.id}` (for the panel's
+   * aria-labelledby) and aria-controls it */
+  panelId?: string;
+  /** while a choice can't change (signing in) */
+  disabled?: boolean;
   className?: string;
 }
 
 /** Arrow keys move between tabs and show them; Home and End go to the ends; Esc closes. */
-export function Tabs({ tabs, value, onChange, label, onClose, className }: TabsProps) {
+export function Tabs({ tabs, value, onChange, label, onClose, panelId, disabled, className }: TabsProps) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (disabled) return;
     const i = tabs.findIndex((t) => t.id === value);
     let next = -1;
     if (e.key === "ArrowRight") next = (i + 1) % tabs.length;
@@ -43,7 +49,7 @@ export function Tabs({ tabs, value, onChange, label, onClose, className }: TabsP
     refs.current[next]?.focus();
   };
   return (
-    <div className={`tabs ${className ?? ""}`} role="tablist" aria-label={label} onKeyDown={onKey}>
+    <div className={`tabs ${disabled ? "is-disabled " : ""}${className ?? ""}`} role="tablist" aria-label={label} onKeyDown={onKey}>
       {tabs.map((t, i) => {
         const on = t.id === value;
         return (
@@ -54,8 +60,11 @@ export function Tabs({ tabs, value, onChange, label, onClose, className }: TabsP
             }}
             type="button"
             role="tab"
+            id={panelId ? `${panelId}-tab-${t.id}` : undefined}
+            aria-controls={panelId}
             aria-selected={on}
             tabIndex={on ? 0 : -1}
+            disabled={disabled}
             onClick={() => onChange(t.id)}
           >
             {t.icon && <t.icon className="ic" aria-hidden />}

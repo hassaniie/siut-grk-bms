@@ -232,6 +232,12 @@ palette (`scene/palette.ts`) reads the `scene-*` and semantic colours from CSS a
 in the 3D view and in the UI. The AHU 3D view's materials are `scene-ahu-*`, and disabled, offline and dead rooms are
 `scene-room-*`. `panel-glass` is the translucent panel over the 3D view.
 
+Surfaces step from the screen up: `bg` → `bg-2` → `panel` → `panel-2`. In light the screen (`bg`, #e1e1dd) sits a clear
+step below the cards (`panel`, 1.2:1) so a card reads as lifted without a shadow (audit F23); separation comes from that
+step and the `line` border, never from a shadow on a card in flow. The light text and fill colours are tuned to just
+pass AA on that darker screen (the alarm banner's tints lie on it), so lightening `panel` or darkening `bg` further means
+re-tuning them: run `npm run lint:contrast` after any surface change.
+
 ## 8. Motion and touch
 
 UI transitions 200–300 ms, camera flights ~1 s. The 3D view renders on demand (G1): every display frame while the

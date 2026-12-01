@@ -96,6 +96,8 @@ export interface Palette3D {
   devOffline: string;
   /** the hospital name on the facade */
   sign: string;
+  /** the cut-away pit around the underground tanks */
+  soil: string;
 }
 
 export type Theme3D = "dark" | "light";
@@ -140,7 +142,7 @@ const TOKEN: Record<keyof Palette3D, string> = {
   plantBody: "scene-plant-body", plantBand: "scene-plant-band", plantCoil: "scene-plant-coil", plantDuct: "scene-plant-duct", plantBlade: "scene-plant-blade",
   skyLight: "scene-sky-light", groundLight: "scene-ground-light", nightSky: "scene-night-sky",
   pinNeutral: "scene-pin-neutral", pinOff: "scene-pin-off", smoke: "scene-smoke",
-  devOffline: "scene-device-offline", sign: "scene-sign",
+  devOffline: "scene-device-offline", sign: "scene-sign", soil: "scene-soil",
 };
 
 /** Reads one theme's palette from CSS. A hidden element carrying data-theme picks up that theme's values whatever theme

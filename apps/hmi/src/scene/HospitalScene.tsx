@@ -12,6 +12,7 @@ import { Beacons } from "./Beacons";
 import { CameraRig } from "./CameraRig";
 import { FrameDriver } from "./frames";
 import { CadUnderlay, FloorBadges, labelPortal, RoomLabels } from "./Labels";
+import { WaterLabels } from "./WaterPlant";
 import { Lights } from "./Lights";
 import { OverlayController } from "./overlay";
 import { PALETTES } from "./palette";
@@ -91,6 +92,7 @@ export default function HospitalScene({ pip }: { pip?: boolean }) {
         <CadUnderlay pal={pal} />
       </Suspense>
       <FloorBadges hidden={pip} />
+      <WaterLabels hidden={pip} />
       <Beacons pal={pal} pip={pip} />
       <RoomLabels hidden={pip} />
       {q !== "low" && (

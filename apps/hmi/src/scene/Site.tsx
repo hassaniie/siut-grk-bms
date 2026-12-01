@@ -7,10 +7,12 @@ import { tags } from "@/data/tags";
 import { useView } from "@/state/view";
 import { CUT } from "./floorState";
 import { markMotion } from "./frames";
-import { flatGeometry, H, prismsGeometry, rect, ringGeometry, X, Z } from "./geo";
+import { flatGeometry, H, prismsGeometry, rect, ringGeometry, shapeOf, X, Z } from "./geo";
+import { FT } from "@bms/shared";
 import type { Palette3D } from "./palette";
 import { FloorPins } from "./Pins";
 import { Ghost, RoomTile, XrayRooms } from "./Building";
+import { UG_PIT, UG_ROOMS, UgTanks } from "./WaterPlant";
 
 const SF = BUILDING.siteFeatures;
 
@@ -22,12 +24,18 @@ export function Site({ pal, xray = false }: { pal: Palette3D; xray?: boolean }) 
   const hideSite = (mode === "floor" || mode === "plan") && floor !== "SITE" && floor !== null;
   const groundMat = useRef<THREE.MeshStandardMaterial>(null);
   const waterView = sys === "water";
+  const groundGeo = useMemo(() => {
+    // 220 x 150 m around the site; the open version has the tank pit cut out
+    const hx = 110 / FT, hy = 75 / FT;
+    const outer: [number, number][] = [[110 - hx, 45 - hy], [110 + hx, 45 - hy], [110 + hx, 45 + hy], [110 - hx, 45 + hy]];
+    return { whole: new THREE.ShapeGeometry(shapeOf(outer)), open: new THREE.ShapeGeometry(shapeOf(outer, [rect(UG_PIT)])) };
+  }, []);
+  useEffect(() => () => { groundGeo.whole.dispose(); groundGeo.open.dispose(); }, [groundGeo]);
   return (
     <group>
-      {/* ground (translucent in Water view to reveal the underground tanks) */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[X(110), -0.02, Z(45)]} receiveShadow>
-        <planeGeometry args={[220, 150]} />
-        <meshStandardMaterial ref={groundMat} color={pal.ground} roughness={1} transparent opacity={waterView ? 0.55 : 1} depthWrite={!waterView} />
+      {/* ground; in the Water view it opens over the underground tank pit */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} geometry={waterView ? groundGeo.open : groundGeo.whole} receiveShadow>
+        <meshStandardMaterial ref={groundMat} color={pal.ground} roughness={1} />
       </mesh>
       {!hideSite && (
         <>
@@ -37,7 +45,7 @@ export function Site({ pal, xray = false }: { pal: Palette3D; xray?: boolean }) 
           <ExteriorLights pal={pal} />
           <Equipment pal={pal} />
           {SF.buildings.map((b) =>
-            b.id === "SUP" ? <SupportBlock key={b.id} pal={pal} cut={onSite} xray={xray && !onSite} /> : (
+            b.id === "SUP" ? <SupportBlock key={b.id} pal={pal} cut={onSite || waterView} xray={xray && !onSite && !waterView} pit={waterView} /> : (
               <mesh key={b.id} position={[X((b.rect[0] + b.rect[2]) / 2), H(b.height) / 2, Z((b.rect[1] + b.rect[3]) / 2)]} castShadow={!xray} receiveShadow raycast={xray ? () => null : undefined}>
                 <boxGeometry args={[H(b.rect[2] - b.rect[0]), H(b.height), H(b.rect[3] - b.rect[1])]} />
                 {xray ? <Ghost key="g" color={pal.clad} /> : <meshStandardMaterial key="s" color={pal.clad} roughness={0.9} />}
@@ -48,7 +56,7 @@ export function Site({ pal, xray = false }: { pal: Palette3D; xray?: boolean }) 
           <FloorPins floor="SITE" />
         </>
       )}
-      {(waterView || onSite) && <UgTanks pal={pal} />}
+      {waterView && !hideSite && <UgTanks pal={pal} />}
       {sys === "energy" && !hideSite && <Trench pal={pal} />}
     </group>
   );
@@ -204,7 +212,7 @@ function Machine({ id, kind, r, pal }: { id: string; kind: string; r: [number, n
   );
 }
 
-function SupportBlock({ pal, cut, xray }: { pal: Palette3D; cut: boolean; xray: boolean }) {
+function SupportBlock({ pal, cut, xray, pit }: { pal: Palette3D; cut: boolean; xray: boolean; pit: boolean }) {
   const b = SF.buildings.find((x) => x.id === "SUP")!;
   const ring = useMemo(() => ringGeometry(rect(b.rect), 0.9, cut ? CUT : H(b.height), 0), [b, cut]);
   const inner = useMemo(() => {
@@ -221,7 +229,7 @@ function SupportBlock({ pal, cut, xray }: { pal: Palette3D; cut: boolean; xray: 
       {cut ? (
         <>
           <mesh geometry={inner}><meshStandardMaterial color={pal.wallCut} roughness={0.9} /></mesh>
-          <group position={[0, 0.015, 0]}>{rooms.map((r, i) => <RoomTile key={r.id} id={r.id} pal={pal} alt={i % 2 === 1} />)}</group>
+          <group position={[0, 0.015, 0]}>{rooms.map((r, i) => (pit && UG_ROOMS.has(r.id) ? null : <RoomTile key={r.id} id={r.id} pal={pal} alt={i % 2 === 1} />))}</group>
         </>
       ) : (
         <mesh position={[X((b.rect[0] + b.rect[2]) / 2), H(b.height) - 0.15, Z((b.rect[1] + b.rect[3]) / 2)]} castShadow={!xray} receiveShadow raycast={xray ? () => null : undefined} onClick={(e) => { if (xray || e.delta > 6) return; e.stopPropagation(); useView.getState().selectFloor("SITE"); }}>
@@ -241,35 +249,6 @@ const ringQuads = (r: [number, number, number, number]) => {
     [r[0], r[1], r[0] + t, r[1], r[0] + t, r[3], r[0], r[3]],
   ];
 };
-
-/** underground tanks with live water level (Water view) */
-function UgTanks({ pal }: { pal: Palette3D }) {
-  return (
-    <group>
-      {SF.ugTanks.map((t) => <Tank key={t.id} id={t.id === "UGT-1" ? "SITE.WH1.WT.UGT1" : "SITE.WH2.WT.UGT2"} r={t.rect} depth={t.depth} pal={pal} />)}
-    </group>
-  );
-}
-function Tank({ id, r, depth, pal }: { id: string; r: [number, number, number, number]; depth: number; pal: Palette3D }) {
-  const water = useRef<THREE.Mesh>(null);
-  const D = H(depth), W = H(r[2] - r[0]), L = H(r[3] - r[1]);
-  useFrame(() => {
-    const lvl = Math.max(0.01, Math.min(1.1, tags.num(`${id}.level`) / 100));
-    if (water.current) { water.current.scale.y = lvl; water.current.position.y = -D + (D * lvl) / 2; }
-  });
-  return (
-    <group position={[X((r[0] + r[2]) / 2), 0, Z((r[1] + r[3]) / 2)]} onClick={(e) => { if (e.delta > 6) return; e.stopPropagation(); useView.getState().selectDevice(id, "SITE"); }}>
-      <mesh position={[0, -D / 2, 0]}>
-        <boxGeometry args={[W, D, L]} />
-        <meshStandardMaterial color={pal.equip} transparent opacity={0.25} depthWrite={false} />
-      </mesh>
-      <mesh ref={water}>
-        <boxGeometry args={[W * 0.96, D, L * 0.96]} />
-        <meshStandardMaterial color={pal.water} transparent opacity={0.75} emissive={pal.water} emissiveIntensity={0.25} />
-      </mesh>
-    </group>
-  );
-}
 
 /** animated power pulses along the cable trench from the generator pad (Energy view) */
 function Trench({ pal }: { pal: Palette3D }) {

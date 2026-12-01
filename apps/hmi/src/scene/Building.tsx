@@ -14,6 +14,7 @@ import { FloorPins } from "./Pins";
 import { markMotion } from "./frames";
 import { roomVisual } from "./overlay";
 import { BLACK } from "./physical";
+import { RoofTank } from "./WaterPlant";
 
 type BF = Exclude<FloorId, "SITE">;
 const FLOOR_IDS: BF[] = ["GF", "FF", "RF"];
@@ -168,6 +169,8 @@ function RoofLevel({ pal, interior, xray }: { pal: Palette3D; interior: boolean;
   const pentWalls = useMemo(() => prismsGeometry(WALLS.RF.walls.filter((q) => inside(q, rf.penthouse!) || inside(q, rf.stairHead!)), CUT, 0), [rf]);
   const stair = useMemo(() => prismsGeometry([rf.stairHead!.flat()], interior ? CUT : pentH + H(2), 0), [rf, interior, pentH]);
   const tank = rf.tank!;
+  // Water view: the overhead tank is drawn see-through with its level (WaterPlant), on the cut walls in the floor views
+  const waterTank = useView((s) => s.system === "water") && !xray;
   const sign = useMemo(() => textTexture([{ text: "SIUT", size: 230, weight: 700 }, { text: "TRUST HOSPITAL", size: 70, weight: 600 }], 1024, 512, pal.sign), [pal.sign]);
   const hover = useView((s) => s.hover);
   const hot = hover?.kind === "floor" && hover.id === "RF";
@@ -198,10 +201,10 @@ function RoofLevel({ pal, interior, xray }: { pal: Palette3D; interior: boolean;
             {xray ? <Ghost key="g" color={pal.clad} /> : <meshStandardMaterial key="s" color={pal.clad} roughness={0.9} />}
           </mesh>
           {/* overhead water tank on the penthouse roof */}
-          <mesh position={[X((tank.rect[0] + tank.rect[2]) / 2), pentH + H(tank.height) / 2, Z((tank.rect[1] + tank.rect[3]) / 2)]} castShadow={!xray} raycast={pick}>
+          {!waterTank && <mesh position={[X((tank.rect[0] + tank.rect[2]) / 2), pentH + H(tank.height) / 2, Z((tank.rect[1] + tank.rect[3]) / 2)]} castShadow={!xray} raycast={pick}>
             <boxGeometry args={[H(tank.rect[2] - tank.rect[0]), H(tank.height), H(tank.rect[3] - tank.rect[1])]} />
             {xray ? <Ghost key="g" color={pal.clad} /> : <meshStandardMaterial key="s" color={pal.clad} roughness={0.85} />}
-          </mesh>
+          </mesh>}
           {/* SIUT sign on the penthouse south face */}
           {!xray && (
             <mesh position={[X(171), pentH * 0.58, Z(59.3) + 0.06]}>
@@ -211,6 +214,7 @@ function RoofLevel({ pal, interior, xray }: { pal: Palette3D; interior: boolean;
           )}
         </>
       )}
+      {waterTank && <RoofTank rect={tank.rect} height={tank.height} base={interior ? CUT : pentH} pal={pal} cut={interior} />}
       <SolarArrays pal={pal} />
     </group>
   );

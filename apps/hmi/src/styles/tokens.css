@@ -191,6 +191,7 @@
   --scene-pin-off: #4a4f57;
   --scene-smoke: #8a8f96;
   --scene-device-offline: #80858c;
+  --scene-soil: #1f1d1a;
   --scene-sign: #e9ebee;
   --elev-1: 0 1px 3px rgba(0, 0, 0, 0.3);
   --elev-2: 0 10px 40px rgba(0, 0, 0, 0.45);
@@ -317,6 +318,7 @@
   --scene-pin-off: #4a4f57;
   --scene-smoke: #8a8f96;
   --scene-device-offline: #80858c;
+  --scene-soil: #cbc6ba;
   --scene-sign: #17181b;
   --elev-1: 0 1px 3px rgba(20, 20, 20, 0.14);
   --elev-2: 0 10px 40px rgba(20, 20, 20, 0.12);

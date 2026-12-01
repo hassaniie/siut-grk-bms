@@ -15,9 +15,11 @@ import { fxMaterial } from "./models/kit";
 import type { ModelKey } from "./models/library";
 import { ModelSet } from "./models/ModelSet";
 import { PALETTES, type Palette3D } from "./palette";
+import { WaterPlant } from "./WaterPlant";
 
 // Fire, HVAC, lighting and PA devices are drawn as models of the real devices (models/): shape says what a device is,
-// colour on its state part says its state. Energy and water equipment are still pins, for a later round.
+// colour on its state part says its state. Water equipment is drawn by WaterPlant; energy equipment and the RO plant
+// are still pins, for a later round.
 const MODEL_SYS: Partial<Record<SystemView, DeviceKind[]>> = {
   fire: ["smoke", "heat", "mcp", "sounder", "facp", "fa-controller"],
   // AHUs and condensing units are larger models of their own (HvacPlant)
@@ -51,7 +53,8 @@ export function modelOf(d: DeviceDef): ModelKey | null {
 type Shape = "dot" | "tile" | "box";
 const SYS_KINDS: Partial<Record<SystemView, { kinds: DeviceKind[]; shape: Shape; size: number }[]>> = {
   energy: [{ kinds: ["meter", "ups", "mccb", "acb", "busbar", "pfi", "inverter"], shape: "box", size: 0.45 }],
-  water: [{ kinds: ["pump", "valve", "flowmeter", "ptx", "ro", "tank"], shape: "box", size: 0.5 }],
+  // tanks, pumps, valves and meters are models (WaterPlant); the dialysis RO plant is still a pin
+  water: [{ kinds: ["ro"], shape: "box", size: 0.5 }],
 };
 
 const tmpC = new THREE.Color();
@@ -207,6 +210,7 @@ export function FloorPins({ floor }: { floor: Exclude<FloorId, "SITE"> | "SITE" 
         <ModelSet key={`${sys}-${k}-${ds.length}-${interior ? 1 : 0}`} model={k} devices={ds} pal={pal} dark={theme === "dark"} interior={interior} motion={motion} ctx={ctx} />
       ))}
       {sys === "hvac" && <HvacPlant floor={floor} pal={pal} dark={theme === "dark"} motion={motion} />}
+      {sys === "water" && (interior || floor === "SITE") && <WaterPlant floor={floor} pal={pal} />}
       {sys === "pa" && <Ripples floor={floor} pal={pal} dark={theme === "dark"} />}
       {(sys === "fire" || sys === "overview") && <Smoke floor={floor} />}
     </group>

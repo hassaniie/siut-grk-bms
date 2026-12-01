@@ -1,13 +1,1 @@
-{
-  "hex-colour": {
-    "app/layout.tsx": 1,
-    "scene/Building.tsx": 7,
-    "scene/HvacPlant.tsx": 10,
-    "scene/Lights.tsx": 8,
-    "scene/Pins.tsx": 6,
-    "scene/geo.ts": 1,
-    "scene/models/ModelSet.tsx": 4,
-    "scene/models/states.ts": 1,
-    "ui/EChart.tsx": 2
-  }
-}
+{}

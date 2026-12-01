@@ -77,6 +77,25 @@ export interface Palette3D {
   roomDisabled: string;
   roomOffline: string;
   roomDead: string;
+  /** HVAC plant in the floor view (scene-plant-*) */
+  plantBody: string;
+  plantBand: string;
+  plantCoil: string;
+  plantDuct: string;
+  plantBlade: string;
+  /** the floor and exterior views' hemisphere light, and the light theme's night sky */
+  skyLight: string;
+  groundLight: string;
+  nightSky: string;
+  /** energy and water pins: neutral, and off (open breaker, no load) */
+  pinNeutral: string;
+  pinOff: string;
+  /** the smoke rising from a detector in fire alarm */
+  smoke: string;
+  /** device models: what an offline body greys toward */
+  devOffline: string;
+  /** the hospital name on the facade */
+  sign: string;
 }
 
 export type Theme3D = "dark" | "light";
@@ -118,6 +137,10 @@ const TOKEN: Record<keyof Palette3D, string> = {
   roomDisabled: "scene-room-disabled",
   roomOffline: "scene-room-offline",
   roomDead: "scene-room-dead",
+  plantBody: "scene-plant-body", plantBand: "scene-plant-band", plantCoil: "scene-plant-coil", plantDuct: "scene-plant-duct", plantBlade: "scene-plant-blade",
+  skyLight: "scene-sky-light", groundLight: "scene-ground-light", nightSky: "scene-night-sky",
+  pinNeutral: "scene-pin-neutral", pinOff: "scene-pin-off", smoke: "scene-smoke",
+  devOffline: "scene-device-offline", sign: "scene-sign",
 };
 
 /** Reads one theme's palette from CSS. A hidden element carrying data-theme picks up that theme's values whatever theme

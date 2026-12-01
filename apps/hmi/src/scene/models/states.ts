@@ -7,6 +7,7 @@ import type { DeviceDef } from "@bms/shared";
 import { CLINICAL_BANDS, clinicalBand } from "@bms/shared";
 import { tags } from "@/data/tags";
 import type { Palette3D } from "../palette";
+import { WHITE } from "../physical";
 
 export interface Vis {
   /** the state part's colour */
@@ -109,7 +110,7 @@ export function visual(d: DeviceDef, x: VisCtx, o: Vis): Vis {
       return o;
     }
     case "sounder": {
-      if (tags.bool(`${id}.on`)) { o.c.set(Math.sin(t * 12) > 0 ? pal.p1 : "#ffffff"); o.fx = 1; o.fxC.set(pal.p1); o.fps = 20; }
+      if (tags.bool(`${id}.on`)) { o.c.set(Math.sin(t * 12) > 0 ? pal.p1 : WHITE); o.fx = 1; o.fxC.set(pal.p1); o.fps = 20; }
       else if (tags.bool(`${id}.fault`)) o.c.set(pal.p3);
       else o.c.set(screen);
       return o;

@@ -238,8 +238,12 @@ Components never test the pointer themselves. A layout that must differ on touch
 
 Add colours as tokens, never as literal hex values in components. Charts read tokens through `chartTheme()`; the 3D
 palette (`scene/palette.ts`) reads the `scene-*` and semantic colours from CSS at runtime, so an alarm is the same colour
-in the 3D view and in the UI. The AHU 3D view's materials are `scene-ahu-*`, and disabled, offline and dead rooms are
-`scene-room-*`. `panel-glass` is the translucent panel over the 3D view.
+in the 3D view and in the UI. The AHU 3D view's materials are `scene-ahu-*`, disabled, offline and dead rooms are
+`scene-room-*`, the floor view's HVAC plant is `scene-plant-*`, and the hemisphere light, night sky, pins, fire smoke,
+offline devices and facade sign have their own `scene-*` tokens. The only colour literals outside `src/styles` are the
+renderer's physical constants in `scene/physical.ts` (daylight white, no-emission black, the low sun's warmth,
+moonlight), which don't change with the theme and mean nothing on screen. `panel-glass` is the translucent panel over
+the 3D view.
 
 Surfaces step from the screen up: `bg` → `bg-2` → `panel` → `panel-2`. In light the screen (`bg`, #e1e1dd) sits a clear
 step below the cards (`panel`, 1.2:1) so a card reads as lifted without a shadow (audit F23); separation comes from that
@@ -270,9 +274,10 @@ Every screen follows these since migration phase 3. Since 2026-12-01 `npm run li
 scale (`lint:type`), token contrast (`lint:contrast`), the rules below (`lint:ds`: no `!` on classes, no raw
 `opacity-<n>`, no Tailwind palette colours, only the allowed arbitrary values, `@/ui` inputs, no `rowRem` on tables, no
 `title` attributes, only the token `leading-*` / `tracking-*` steps, and no CSS outside `@layer` in `globals.css` /
-`components.css`) and that `tokens.css` is current. `rounded-full` is the `radius-full` token (999 px).
-Known debt is a ratchet in `scripts/ds-baseline.json` (renderer hex colours 40):
-a file may go down, never up; after cleaning one, `npm run lint:ds -- --update`. A line that must break a rule carries
+`components.css`, no hex colours outside `src/styles` and `scene/physical.ts`) and that `tokens.css` is current.
+`rounded-full` is the `radius-full` token (999 px). There is no known debt (the renderer colours and Tailwind
+leading/tracking were cleared on 2026-12-01). For debt a rule must tolerate for a while, `scripts/ds-baseline.json`
+holds a ratchet: a file may go down, never up; after cleaning one, `npm run lint:ds -- --update`. A line that must break a rule carries
 `lint-ds-ignore` with its reason.
 
 **Visual regression.** `/ui/snapshot` (development builds) records the computed styles of every screen at the five
@@ -330,5 +335,5 @@ runs, and read live-data changes (a level, a forecast line, an alarm) for what t
 - **Responsive:** prefer container queries (`@container` with `@max-3xs:` short labels) and the `comfortable:` variant to
   viewport breakpoints. Fourteen `sm:` … `xl:` breakpoints remain in the top bar, banner, workspace tabs and 3D toolbar;
   they stay (decided 2026-12-01): the `bp-*` tokens are for reference only, since media queries cannot read CSS variables.
-- **3D renderer colours** come from tokens through `scene/palette.ts` (`pal.*`). Literals left in the renderer
-  (`scene/` lights, plant, pins, models) are ratcheted debt in `lint:ds` (40 in all): move them to `scene-*` tokens.
+- **3D renderer colours** come from tokens through `scene/palette.ts` (`pal.*`); a new one is a `scene-*` token in
+  tokens.json plus its `Palette3D` entry. Light and shading constants are `scene/physical.ts`.

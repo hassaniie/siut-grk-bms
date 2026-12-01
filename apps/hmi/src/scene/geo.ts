@@ -166,7 +166,7 @@ export function buildFacade(outline: Pt[], heightFt: number, floor: "GF" | "FF")
 }
 
 /** canvas texture with text (used for the SIUT sign — no font fetching, fully offline) */
-export function textTexture(lines: { text: string; size: number; weight?: number }[], w = 1024, h = 512, color = "#1b1d21", bg = "rgba(0,0,0,0)"): THREE.CanvasTexture {
+export function textTexture(lines: { text: string; size: number; weight?: number }[], w: number, h: number, color: string, bg = "rgba(0,0,0,0)"): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;

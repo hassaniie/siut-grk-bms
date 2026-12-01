@@ -47,12 +47,12 @@ function ahuAlarm(id: string, pal: Palette3D): [string, boolean] | null {
 function useMats(pal: Palette3D, dark: boolean) {
   const mats = useMemo(() => ({
     // lighter than the walls in either theme, so the unit reads as equipment in its room
-    body: new THREE.MeshStandardMaterial({ color: dark ? "#8b939d" : "#c4c8cd", roughness: 0.75 }),
-    band: new THREE.MeshStandardMaterial({ color: dark ? "#a49e90" : "#d9d1bf", roughness: 0.9 }),
-    coil: new THREE.MeshStandardMaterial({ color: dark ? "#aab3bd" : "#9aa2ab", roughness: 0.4, metalness: 0.5 }),
-    duct: new THREE.MeshStandardMaterial({ color: dark ? "#9ba3ad" : "#d5d9de", roughness: 0.5, metalness: 0.35 }),
+    body: new THREE.MeshStandardMaterial({ color: pal.plantBody, roughness: 0.75 }),
+    band: new THREE.MeshStandardMaterial({ color: pal.plantBand, roughness: 0.9 }),
+    coil: new THREE.MeshStandardMaterial({ color: pal.plantCoil, roughness: 0.4, metalness: 0.5 }),
+    duct: new THREE.MeshStandardMaterial({ color: pal.plantDuct, roughness: 0.5, metalness: 0.35 }),
     dark: new THREE.MeshStandardMaterial({ color: pal.devDark, roughness: 0.85 }),
-    blade: new THREE.MeshStandardMaterial({ color: dark ? "#c9ced5" : "#70767d", roughness: 0.5, metalness: 0.3 }),
+    blade: new THREE.MeshStandardMaterial({ color: pal.plantBlade, roughness: 0.5, metalness: 0.3 }),
     mode: new THREE.MeshBasicMaterial({ color: pal.devOff, toneMapped: false }),
     alarm: new THREE.MeshBasicMaterial({ color: pal.p2, toneMapped: false }),
   }), [pal, dark]);

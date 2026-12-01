@@ -13,6 +13,7 @@ import type { Palette3D } from "./palette";
 import { FloorPins } from "./Pins";
 import { markMotion } from "./frames";
 import { roomVisual } from "./overlay";
+import { BLACK } from "./physical";
 
 type BF = Exclude<FloorId, "SITE">;
 const FLOOR_IDS: BF[] = ["GF", "FF", "RF"];
@@ -140,10 +141,10 @@ function FacadeShell({ f, shell, brick, glass, piers, pal, hot, xray }: { f: BF;
   return (
     <group onPointerMove={xray ? undefined : onMove} onPointerOut={xray ? undefined : onOut} onClick={xray ? undefined : onClick}>
       <mesh geometry={shell} castShadow={!xray} receiveShadow raycast={pick}>
-        {xray ? <Ghost key="g" color={pal.clad} /> : <meshStandardMaterial key="s" color={tint ?? pal.clad} roughness={0.92} emissive={hot ? pal.accent : "#000"} emissiveIntensity={hot ? 0.12 : 0} />}
+        {xray ? <Ghost key="g" color={pal.clad} /> : <meshStandardMaterial key="s" color={tint ?? pal.clad} roughness={0.92} emissive={hot ? pal.accent : BLACK} emissiveIntensity={hot ? 0.12 : 0} />}
       </mesh>
       <mesh geometry={brick} castShadow={!xray} receiveShadow raycast={pick}>
-        {xray ? <Ghost key="g" color={pal.brick} /> : <meshStandardMaterial key="s" color={tint ?? pal.brick} roughness={0.95} emissive={hot ? pal.accent : "#000"} emissiveIntensity={hot ? 0.12 : 0} />}
+        {xray ? <Ghost key="g" color={pal.brick} /> : <meshStandardMaterial key="s" color={tint ?? pal.brick} roughness={0.95} emissive={hot ? pal.accent : BLACK} emissiveIntensity={hot ? 0.12 : 0} />}
       </mesh>
       <instancedMesh ref={pierRef} args={[undefined, undefined, Math.max(1, piers.length)]} castShadow={!xray} raycast={pick}>
         <boxGeometry />
@@ -167,7 +168,7 @@ function RoofLevel({ pal, interior, xray }: { pal: Palette3D; interior: boolean;
   const pentWalls = useMemo(() => prismsGeometry(WALLS.RF.walls.filter((q) => inside(q, rf.penthouse!) || inside(q, rf.stairHead!)), CUT, 0), [rf]);
   const stair = useMemo(() => prismsGeometry([rf.stairHead!.flat()], interior ? CUT : pentH + H(2), 0), [rf, interior, pentH]);
   const tank = rf.tank!;
-  const sign = useMemo(() => textTexture([{ text: "SIUT", size: 230, weight: 700 }, { text: "TRUST HOSPITAL", size: 70, weight: 600 }], 1024, 512, pal.ink === "#111214" ? "#17181b" : "#e9ebee"), [pal.ink]);
+  const sign = useMemo(() => textTexture([{ text: "SIUT", size: 230, weight: 700 }, { text: "TRUST HOSPITAL", size: 70, weight: 600 }], 1024, 512, pal.sign), [pal.sign]);
   const hover = useView((s) => s.hover);
   const hot = hover?.kind === "floor" && hover.id === "RF";
   const onMove = (e: ThreeEvent<PointerEvent>) => {
@@ -179,7 +180,7 @@ function RoofLevel({ pal, interior, xray }: { pal: Palette3D; interior: boolean;
   return (
     <group onPointerMove={onMove} onPointerOut={() => useView.getState().hover?.id === "RF" && useView.getState().setHover(null)} onClick={(e) => { if (interior || xray || e.delta > 6) return; e.stopPropagation(); useView.getState().selectFloor("RF"); }}>
       <mesh geometry={slab} receiveShadow castShadow={!xray} raycast={pick}>
-        {xray ? <Ghost key="g" color={pal.roof} opacity={0.24} /> : <meshStandardMaterial key="s" color={pal.roof} roughness={0.95} emissive={hot ? pal.accent : "#000"} emissiveIntensity={hot ? 0.1 : 0} />}
+        {xray ? <Ghost key="g" color={pal.roof} opacity={0.24} /> : <meshStandardMaterial key="s" color={pal.roof} roughness={0.95} emissive={hot ? pal.accent : BLACK} emissiveIntensity={hot ? 0.1 : 0} />}
       </mesh>
       <mesh geometry={parapet} castShadow={!xray} receiveShadow raycast={pick}>
         {xray ? <Ghost key="g" color={pal.clad} /> : <meshStandardMaterial key="s" color={pal.clad} roughness={0.9} />}
@@ -362,7 +363,7 @@ export function RoomTile({ id, pal, alt }: { id: string; pal: Palette3D; alt?: b
       m.color.lerp(tmp, Math.min(1, v.mix * pulse));
       m.emissive.copy(tmp);
       em = v.glow * pulse;
-    } else m.emissive.set("#000");
+    } else m.emissive.set(BLACK);
     if (selected || hovered) {
       tmp.set(pal.accent);
       m.color.lerp(tmp, selected ? 0.4 : 0.22);

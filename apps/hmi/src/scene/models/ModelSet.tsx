@@ -15,6 +15,7 @@ import type { Palette3D } from "../palette";
 import { fxMaterial } from "./kit";
 import { models, type ModelDef, type ModelKey } from "./library";
 import { newVis, visual, type VisCtx } from "./states";
+import { WHITE as WHITE_HEX } from "../physical";
 
 const tmpM = new THREE.Matrix4();
 const tmpR = new THREE.Matrix4();
@@ -25,7 +26,7 @@ const mixC = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0);
 const NOQ = new THREE.Quaternion();
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
-const WHITE = new THREE.Color("#ffffff");
+const WHITE = new THREE.Color(WHITE_HEX);
 const noPick = () => null;
 
 interface Place {
@@ -80,9 +81,9 @@ export function ModelSet({ model, devices, pal, dark, interior, motion, ctx }: {
   const allowMotion = useMemo(() => motion && !reducedMotion(), [motion]);
 
   const mats = useMemo(() => ({
-    body: new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.72 }),
+    body: new THREE.MeshStandardMaterial({ color: WHITE_HEX, roughness: 0.72 }),
     dark: new THREE.MeshStandardMaterial({ color: pal.devDark, roughness: 0.85 }),
-    state: new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }),
+    state: new THREE.MeshBasicMaterial({ color: WHITE_HEX, toneMapped: false }),
     blades: new THREE.MeshStandardMaterial({ color: pal.devDark, roughness: 0.55, metalness: 0.25 }),
   }), [pal]);
   useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
@@ -147,7 +148,7 @@ export function ModelSet({ model, devices, pal, dark, interior, motion, ctx }: {
         // body: dimmed when off or disabled, greyed when offline, the accent when hovered or selected
         tmpC.set(pal.dev);
         if (v.body === 1) tmpC.lerp(mixC.set(pal.devOff), 0.4);
-        else if (v.body === 2) tmpC.lerp(mixC.set("#80858c"), 0.55);
+        else if (v.body === 2) tmpC.lerp(mixC.set(pal.devOffline), 0.55);
         if (d.id === selId) tmpC.lerp(mixC.set(pal.accent), 0.5);
         else if (d.id === hovId) tmpC.lerp(mixC.set(pal.accent), 0.25);
         b.setColorAt(i, tmpC);

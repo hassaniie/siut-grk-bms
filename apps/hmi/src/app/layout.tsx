@@ -1,7 +1,18 @@
 import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
+import tokens from "@/styles/tokens.json";
 import "./globals.css";
+
+/** a colour token's dark value, resolved through its primitive (bg → {slate-950} → its hex) */
+function darkColour(name: string): string {
+  const all = tokens.color.tokens as { name: string; value: string | Record<string, string> }[];
+  const v = all.find((t) => t.name === name)?.value;
+  const raw = typeof v === "string" ? v : v?.dark;
+  if (!raw) throw new Error(`tokens.json: no colour "${name}"`);
+  const ref = /^\{(.+)\}$/.exec(raw);
+  return ref ? darkColour(ref[1]) : raw;
+}
 
 export const metadata: Metadata = {
   title: "SIUT Gujjar Khan · BMS",
@@ -12,7 +23,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#0b0d10",
+  themeColor: darkColour("bg"), // the browser chrome around the control room's default (dark) screen
 };
 
 // Applies the saved theme before first paint (no flash). Dark is the control-room default. Density follows the pointer:

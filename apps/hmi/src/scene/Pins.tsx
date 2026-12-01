@@ -63,19 +63,19 @@ const tmpS = new THREE.Vector3();
 /** set when a pin's colour depends on the blink phase, so the pin set asks for blink frames */
 let blinked = false;
 function deviceColor(d: DeviceDef, pal: Palette3D, t: number): [string, number] {
-  const neutral = pal === PALETTES.dark ? "#a6adb7" : "#6b7178";
+  const neutral = pal.pinNeutral;
   const blinkF = Math.sin(t * 9) > 0 ? 1 : 0.25;
   switch (d.kind) {
     case "meter": {
       const load = tags.num(`${d.id}.load`);
       if (load >= 100) { blinked = true; return [pal.p1, blinkF]; }
       if (load >= 90) return [pal.p2, 1];
-      return [load > 0 ? pal.accent : "#4a4f57", 1];
+      return [load > 0 ? pal.accent : pal.pinOff, 1];
     }
     case "mccb": case "acb": {
       const s = tags.str(`${d.id}.state`);
       if (s === "tripped") { blinked = true; return [pal.p1, blinkF]; }
-      return s === "open" ? ["#4a4f57", 1] : [neutral, 1];
+      return s === "open" ? [pal.pinOff, 1] : [neutral, 1];
     }
     case "pump": {
       const s = tags.str(`${d.id}.status`);
@@ -151,7 +151,7 @@ function alarmColor(d: DeviceDef, pal: Palette3D, t: number): [string, number] {
   const alarms = useLive.getState().alarms;
   let best: { p: number; un: boolean } | null = null;
   for (const a of Object.values(alarms)) if (a.device === d.id && a.state !== "SHELVED" && (!best || a.priority < best.p)) best = { p: a.priority, un: isUnack(a) };
-  if (!best) return ["#888", 1];
+  if (!best) return [pal.pinNeutral, 1];
   if (best.un) blinked = true;
   return [pal[`p${best.p}` as "p1"], best.un && Math.sin(t * 9) < 0 ? 0.3 : 1];
 }
@@ -264,6 +264,7 @@ function Ripples({ floor, pal, dark }: { floor: FloorId; pal: Palette3D; dark: b
 /** rising smoke puffs over detectors in pre-alarm / alarm */
 function Smoke({ floor }: { floor: FloorId }) {
   const reg = useLive((s) => s.registry);
+  const pal = PALETTES[useView((s) => s.theme)];
   const ref = useRef<THREE.InstancedMesh>(null);
   const dets = useMemo(() => (reg?.devices ?? []).filter((d) => (d.kind === "smoke" || d.kind === "heat") && d.floor === floor && d.pos), [reg, floor]);
   const N = 14;
@@ -295,7 +296,7 @@ function Smoke({ floor }: { floor: FloorId }) {
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, 280]} frustumCulled={false} raycast={() => null}>
       <icosahedronGeometry args={[1, 1]} />
-      <meshStandardMaterial color="#8a8f96" transparent opacity={0.28} depthWrite={false} roughness={1} />
+      <meshStandardMaterial color={pal.smoke} transparent opacity={0.28} depthWrite={false} roughness={1} />
     </instancedMesh>
   );
 }

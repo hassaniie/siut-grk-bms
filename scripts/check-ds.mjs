@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Design-system lint: the rules in docs/HMI-STYLE.md §9 that a script can check, over apps/hmi/src.
-// Rules the code meets today fail on any new violation. Known debt (renderer colour literals) is a ratchet: scripts/ds-baseline.json records today's count per file, a file may go down but never
+// Rules the code meets today fail on any new violation. Known debt, when there is any, is a ratchet: scripts/ds-baseline.json records today's count per file, a file may go down but never
 // up, and `--update` rewrites the baseline after the debt shrinks.
 //   npm run lint:ds              the check
 //   npm run lint:ds -- --update  record the current ratchet counts (only lower them)
@@ -40,11 +40,12 @@ const RULES = [
   ["row-rem", (p) => isTsx(p) && !inUi(p) && !rel(p).endsWith("systems/kit.tsx"), (line) => (/<(?:DataTable|PagedTable)\b[^>]*\browRem=/.test(line) ? ["rowRem: table rows are row-h tall everywhere (dense makes the text smaller)"] : [])],
   // leading-* and tracking-* are the tokens only (tokens.json leading, tracking): any other step generates no CSS at all
   ["leading-tracking", isTsx, (line) => classLiterals(line).flatMap((l) => [...l.matchAll(/(?:^["'`]|\s)(?:[\w@-]+:)*((?:leading|tracking)-[a-z0-9]+)\b/g)].filter((m) => !TYPE_TOKENS.has(m[1])).map((m) => `\`${m[1]}\`: not a token; use ${[...TYPE_TOKENS].join(", ")}`))],
+  // colours are tokens (scene-* for the 3D view); scene/physical.ts holds the renderer's light and shading constants
+  ["hex-colour", (p) => isTsx(p) && !rel(p).startsWith("styles/") && rel(p) !== "scene/physical.ts", (line) => (/^\s*(\/\/|\*)/.test(line) ? [] : (line.match(/#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?(?:[0-9a-fA-F]{2})?\b(?![\w-])/g) ?? []).map((h) => `\`${h}\`: a colour literal; use a token (a scene-* one in the 3D view, through PALETTES)`))],
   ["title-attr", (p) => isTsx(p) && !isScene(p), (line) => (/<[a-z][\w.]*\b[^>]*\stitle=["{]/.test(line) && !/<(svg|iframe|abbr)\b/.test(line) ? ["title attribute: use Tooltip, or hint / reason on a Button"] : [])],
 ];
 /** ratchet rules: counted per file, may only go down */
 const RATCHET = [
-  ["hex-colour", (p) => isTsx(p) && !rel(p).startsWith("styles/"), (line) => (/^\s*(\/\/|\*)/.test(line) ? [] : line.match(/#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?(?:[0-9a-fA-F]{2})?\b(?![\w-])/g) ?? [])],
 ];
 
 const problems = [];
@@ -106,4 +107,4 @@ if (problems.length) {
   process.exit(1);
 }
 const total = (id) => Object.values(counts[id] ?? {}).reduce((a, b) => a + b, 0);
-console.log(`Design system: no violations (debt: ${RATCHET.map(([id]) => `${id} ${total(id)}`).join(", ")})${lower.length ? `; lower the baseline with --update: ${lower.join("; ")}` : ""}`);
+console.log(`Design system: no violations${RATCHET.length ? ` (debt: ${RATCHET.map(([id]) => `${id} ${total(id)}`).join(", ")})` : ", no known debt"}${lower.length ? `; lower the baseline with --update: ${lower.join("; ")}` : ""}`);

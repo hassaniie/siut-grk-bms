@@ -8,7 +8,7 @@ import { useView } from "@/state/view";
 
 echarts.use([LineChart, BarChart, GaugeChart, GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, MarkAreaComponent, DataZoomComponent, CanvasRenderer]);
 
-export const cssVar = (name: string) => (typeof window === "undefined" ? "#888" : getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888");
+export const cssVar = (name: string) => (typeof window === "undefined" ? "transparent" : getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "transparent");
 
 /** Theme-aware base styling so charts follow the HMI tokens in both themes. */
 export function chartTheme() {

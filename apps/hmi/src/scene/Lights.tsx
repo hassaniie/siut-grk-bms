@@ -4,16 +4,16 @@ import { useRef } from "react";
 import * as THREE from "three";
 import { env } from "./overlay";
 import type { Palette3D } from "./palette";
+import { MOON_LIGHT as MOON_HEX, SUN_LOW, WHITE as WHITE_HEX } from "./physical";
 
-const NIGHT_SKY = new THREE.Color("#c9ccd2");
 /** the night key light comes from high in the south-west, so the roof and the south faces still read */
 const MOON = new THREE.Vector3(-60, 110, 70).normalize();
 /** sine of the key light's lowest altitude (25°): a low sun cannot throw the model into long shadows */
 const MIN_ALT = Math.sin((25 * Math.PI) / 180);
-const WHITE = new THREE.Color("#ffffff");
-const WARM = new THREE.Color("#ffd6a8");
-/** moonlight: pale enough to keep about 85 % of daylight's brightness, cool enough to read as night */
-const MOON_LIGHT = new THREE.Color("#e8eef7");
+const WHITE = new THREE.Color(WHITE_HEX);
+const WARM = new THREE.Color(SUN_LOW);
+const MOON_LIGHT = new THREE.Color(MOON_HEX);
+const nightSky = new THREE.Color();
 
 /**
  * Sun from the real solar position at Gujjar Khan (simulated clock). An operator display has to read the same at any
@@ -45,13 +45,13 @@ export function Lights({ pal, shadows, theme }: { pal: Palette3D; shadows: boole
     if (hemi.current) hemi.current.intensity = (theme === "dark" ? 0.75 : 1.1) * (1 - 0.08 * night);
     // light theme: dusk and night shade the sky a little
     if (theme === "light" && scene.background instanceof THREE.Color) {
-      bg.current.set(pal.bg).lerp(NIGHT_SKY, night * 0.35);
+      bg.current.set(pal.bg).lerp(nightSky.set(pal.nightSky), night * 0.35);
       scene.background.copy(bg.current);
     }
   });
   return (
     <>
-      <hemisphereLight ref={hemi} args={[theme === "dark" ? "#9aa6b8" : "#ffffff", theme === "dark" ? "#141619" : "#c9c9c2", 0.6]} />
+      <hemisphereLight ref={hemi} args={[pal.skyLight, pal.groundLight, 0.6]} />
       <ambientLight intensity={theme === "dark" ? 0.32 : 0.35} />
       <directionalLight
         ref={sun}

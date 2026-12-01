@@ -1,0 +1,37 @@
+{
+  "name": "siut-grk-bms",
+  "private": true,
+  "version": "0.1.0",
+  "description": "SIUT Trust Hospital Gujjar Khan — 3D HMI/SCADA Building Management System (live demo)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:gateway": "npm run dev -w @bms/gateway",
+    "dev:hmi": "npm run dev -w @bms/hmi",
+    "build": "npm run build -w @bms/hmi",
+    "start": "node scripts/dev.mjs --prod",
+    "gen:devices": "node --import tsx tools/gen-devices.ts",
+    "gen:tokens": "node --import tsx tools/gen-tokens.ts",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint:type": "node scripts/check-type.mjs",
+    "lint:contrast": "node scripts/check-contrast.mjs",
+    "lint:ds": "node scripts/check-ds.mjs",
+    "lint": "npm run lint:type && npm run lint:contrast && npm run lint:ds && npm run gen:tokens -- --check",
+    "style:diff": "node scripts/style-diff.mjs",
+    "bridge:setup": "python3 -m venv apps/bacnet-bridge/.venv && apps/bacnet-bridge/.venv/bin/python -m pip install -r apps/bacnet-bridge/requirements.txt",
+    "bridge": "apps/bacnet-bridge/.venv/bin/python -I apps/bacnet-bridge/bridge.py",
+    "bridge:panel": "apps/bacnet-bridge/.venv/bin/python -I apps/bacnet-bridge/sim_panel.py"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "hex-colour": {
+    "app/layout.tsx": 1,
+    "scene/Building.tsx": 7,
+    "scene/HvacPlant.tsx": 10,
+    "scene/Lights.tsx": 8,
+    "scene/Pins.tsx": 6,
+    "scene/geo.ts": 1,
+    "scene/models/ModelSet.tsx": 4,
+    "scene/models/states.ts": 1,
+    "ui/EChart.tsx": 2
+  },
+  "tw-leading-tracking": {
+    "app/login/LoginApp.tsx": 2,
+    "scene/Labels.tsx": 2,
+    "shell/TopBar.tsx": 6,
+    "systems/ahu3d/AhuWorkspace.tsx": 3,
+    "systems/clinical.tsx": 1,
+    "systems/energy.tsx": 1,
+    "systems/fire.tsx": 3,
+    "systems/lighting.tsx": 1,
+    "systems/overview.tsx": 1,
+    "systems/pa.tsx": 2,
+    "systems/tools/alarms.tsx": 2,
+    "systems/tools/incidents.tsx": 1,
+    "systems/tools/kpis.tsx": 1,
+    "systems/tools/oncall.tsx": 1,
+    "systems/tools/registers.tsx": 2,
+    "systems/tools/schedule.tsx": 3,
+    "systems/tools/settings.tsx": 1,
+    "systems/tools/shift.tsx": 4,
+    "systems/tools/workorders.tsx": 1,
+    "viewport/HoverCard.tsx": 1,
+    "viewport/ViewportOverlay.tsx": 1
+  }
+}

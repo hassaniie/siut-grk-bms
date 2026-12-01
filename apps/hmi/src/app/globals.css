@@ -1,0 +1,1015 @@
+@import "tailwindcss";
+/* ------------------------------------------------------------------
+   SIUT GRK BMS — HMI design tokens
+   Every colour, size, layer and motion value lives once in src/styles/tokens.json (the design system's tokens).
+   tools/gen-tokens.ts turns it into tokens.css: CSS variables for both themes (dark default, light) and the
+   Tailwind utilities (bg-panel, text-p1-text, rounded-sm, shadow-elev-2, h-control-md, z-modal, duration-fast).
+   Change a value there and run npm run gen:tokens; never write a literal colour in a component.
+   ISA-101: neutral greys for normal state, colour reserved for abnormal conditions and physical meaning.
+------------------------------------------------------------------- */
+@import "../styles/tokens.css";
+@import "../ui/components.css";
+
+/* touch density as a variant: comfortable:grid-cols-2 applies only under <html data-density="comfortable"> */
+@custom-variant comfortable (&:where([data-density="comfortable"] *));
+
+/* the hatch behind a bad-quality value (a gradient, so it is defined here rather than in tokens.json) */
+:root,
+[data-theme="dark"] {
+  --hatch: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0 4px, transparent 4px 8px);
+}
+[data-theme="light"] {
+  --hatch: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.07) 0 4px, transparent 4px 8px);
+}
+
+@theme inline {
+  --color-ctl: var(--ctl-border); /* border-ctl: the earlier name of border-ctl-border */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /* the type scale (text-2xs … text-display-xl) is generated into tokens.css from tokens.json */
+}
+
+/* Type scale (D1, X1). The fs-* tokens are rem, so they follow the fluid UI scale (16 px root at 1080p), and the
+   small steps carry a pixel floor: on a 1366×768 laptop (12 px root) no text drops below 11 px. At 1080p the steps are
+   11 · 12 · 13 · 15 · 18 px, then display 26 · 32 · 40 · 48 px. Use the text-* classes or the fs-* variables; never a
+   one-off size (npm run lint:type checks). */
+
+/* Everything below sits in Tailwind's cascade layers (base for element defaults, components for classes), so a
+   utility on an element always beats them, as it does on any Tailwind project. Unlayered rules would outrank every
+   utility whatever its specificity: a raw <button>'s text-* and font-* classes were silently ignored. */
+@layer components {
+  /* Narrow windows (bp-rail-narrow, 1100 px): the workspace rail and its 3D locator step down */
+  @media (max-width: 1100px) {
+    :root {
+      --rail-w: 15rem;
+      --locator-h: 9.5rem;
+    }
+  }
+
+  /* The frame (design system, Layout): top bar, alarm banner, centre, dock. Nothing inside it scrolls. */
+  .shell {
+    display: grid;
+    grid-template-rows: var(--topbar-h) var(--banner-h) minmax(0, 1fr) var(--dock-h);
+  }
+  /* the context panel and the system cards: docked in a grid column, or a drawer over the centre */
+  .shell-side {
+    max-width: 90vw;
+  }
+  /* a drawer whose cards don't fit one column opens two columns wide (tablets in landscape; Shell's useWideDrawer):
+     the cards' column wraps, each card keeping the one-column width */
+  .shell-side.is-wide {
+    width: calc(2 * var(--cards-w) + var(--space-2));
+  }
+  .shell-side.is-wide > div {
+    flex-wrap: wrap;
+    align-content: flex-start;
+  }
+  .shell-side.is-wide > div > * {
+    width: calc((100% - var(--space-2)) / 2);
+  }
+  /* a growing list that should have the second column to itself (the fire alarms) */
+  .shell-side.is-wide .drawer-last {
+    order: 1;
+  }
+  /* a workspace: main area and inspector rail; the rail's top slot holds the 3D locator while it is shown */
+  .ws-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--rail-w);
+  }
+  .ws-locator-slot {
+    flex: none;
+    height: var(--locator-h);
+    transition: height var(--dur-slow) var(--ease-standard);
+  }
+  .ws-locator-slot.is-off {
+    height: 0;
+  }
+
+}
+@layer base {
+  /* Fluid UI scale: 16px at 1920×1080, never below 12px (13.5px in the comfortable density, i.e. touch), never above 22px.
+     Everything is sized in rem, so the same layout skeleton fits monitors, laptops and tablets. */
+  html {
+    font-size: clamp(12px, min(0.8333vw, 1.4815vh), 22px);
+  }
+  html[data-density="comfortable"] {
+    font-size: clamp(13.5px, min(0.8333vw, 1.4815vh), 22px);
+  }
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  input,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+  :focus-visible {
+    outline: var(--border-2) solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+}
+@layer components {
+  /* ---------- typography helpers ---------- */
+  /* a unit after a value: smaller than the value, never under the 11 px floor */
+  .unit-sfx {
+    font-size: max(11px, 0.7em);
+  }
+  .micro {
+    font-size: var(--fs-2xs);
+    line-height: 1rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    font-weight: 500;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+  .big {
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    /* a text-* size beside .big keeps this line height (Tailwind's sizes read --tw-leading); a leading-* class still wins */
+    --tw-leading: 1;
+  }
+
+  /* alarm blink (1 Hz, ISA-101 unacknowledged) */
+  @keyframes blink {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: var(--opacity-blink-off);
+    }
+  }
+  .blink {
+    animation: blink var(--dur-blink) var(--ease-steps) infinite;
+  }
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+  .pulse {
+    animation: pulse-soft var(--dur-pulse) ease-in-out infinite;
+  }
+  /* process graphics: animated flow along energised / flowing lines, rotating machines */
+  @keyframes flow-dash {
+    to {
+      stroke-dashoffset: -24;
+    }
+  }
+  .flow {
+    stroke-dasharray: 7 5;
+    animation: flow-dash var(--dur-flow) var(--ease-linear) infinite;
+  }
+  .flow.slow {
+    animation-duration: 2.4s;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .spin {
+    animation: spin var(--dur-spin) var(--ease-linear) infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* an unacknowledged alarm still needs its cue (ISA-101): a slow fade instead of a hard blink */
+    .blink {
+      animation: blink-soft 2s ease-in-out infinite;
+    }
+    .pulse,
+    .flow,
+    .spin {
+      animation: none;
+    }
+  }
+
+}
+@layer base {
+  /* thin range slider (old screens; the Slider component's .range styles itself in ui/components.css) */
+  input[type="range"]:not(.range) {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 1.5rem;
+    background: transparent;
+  }
+  input[type="range"]:not(.range)::-webkit-slider-runnable-track {
+    height: 0.25rem;
+    background: var(--line-2);
+    border-radius: 1rem;
+  }
+  input[type="range"]:not(.range)::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 1rem;
+    height: 1rem;
+    margin-top: -0.375rem;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 2px solid var(--panel);
+  }
+  input[type="range"]:not(.range)::-moz-range-track {
+    height: 0.25rem;
+    background: var(--line-2);
+    border-radius: 1rem;
+  }
+  input[type="range"]:not(.range)::-moz-range-thumb {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 2px solid var(--panel);
+  }
+  [data-density="comfortable"] input[type="range"]:not(.range)::-webkit-slider-thumb {
+    width: 1.4rem;
+    height: 1.4rem;
+    margin-top: -0.575rem;
+  }
+
+}
+@layer components {
+  .scroll-none {
+    scrollbar-width: none;
+  }
+  .scroll-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* ---------- sign-in screen ----------
+     The live 3D hospital fills the screen; the sign-in panel floats on the right (bottom on portrait).
+     ISA-101 holds here too: neutral for normal, colour and shape only for abnormal states. */
+  .login {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--bg);
+    --login-panel-w: clamp(24rem, 28.5vw, 30rem);
+    --login-gap: 1.25rem;
+  }
+  .login-scene {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+  .login-scene.ready {
+    opacity: 1;
+  }
+  .login-grid {
+    position: relative;
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--login-panel-w);
+    gap: var(--login-gap);
+    padding: var(--login-gap);
+  }
+  .login-hero {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-3);
+  }
+  .login-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .login-stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+  /* the model is framed inside this box (measured by the page, used by the camera) */
+  .login-frame {
+    position: absolute;
+    inset: var(--space-3) 0 var(--space-6);
+  }
+  .login-intro {
+    position: relative;
+    z-index: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+  /* local scrim: keeps the type legible where it overlaps the model */
+  .login-intro::before {
+    content: "";
+    position: absolute;
+    inset: -5rem calc(-1 * var(--space-8)) calc(-1 * var(--space-8));
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(0deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 88%, transparent) 55%, transparent 100%);
+  }
+  .login-intro-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-8);
+  }
+  .login-title {
+    margin: var(--space-2\.5) 0 0;
+    font-size: 5.75rem;
+  }
+  .login-sub {
+    margin: var(--space-4) 0 0;
+    max-width: 32rem;
+    font-size: var(--fs-base);
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .site-clock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .site-clock .sep {
+    color: var(--ink-3);
+  }
+
+  /* live indicator: neutral, with a soft ping while the gateway link is up */
+  .live-dot {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+  .live-dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--ink);
+    animation: live-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+  .live-dot.off {
+    background: var(--ink-3);
+  }
+  .live-dot.off::after {
+    display: none;
+  }
+  @keyframes live-ping {
+    0% {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    80%,
+    100% {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
+
+  /* headline vitals */
+  .vitals {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 0;
+    border-top: var(--border-1) solid var(--line-2);
+  }
+  .vital {
+    min-width: 0;
+    padding: var(--space-4) var(--space-4) var(--space-0\.5) 0;
+  }
+  .vital + .vital {
+    padding-left: var(--space-4);
+    border-left: var(--border-1) solid var(--line);
+  }
+  .vital dd {
+    margin: 0;
+  }
+  .vital .vital-v {
+    margin-top: var(--space-1\.5);
+    font-size: 2rem;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .vital-u {
+    margin-left: var(--space-1);
+    font-size: var(--fs-sm);
+    letter-spacing: 0;
+    color: var(--ink-3);
+  }
+  .vital .vital-s {
+    margin-top: var(--space-2);
+    overflow: hidden;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .vital .alarm-counts {
+    display: flex;
+    gap: var(--space-3);
+    font-size: 1.5rem;
+    line-height: 2rem;
+    margin-top: var(--space-1\.5);
+  }
+  .alarm-counts span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-1);
+  }
+  .alarm-counts i {
+    font-style: normal;
+    font-size: var(--fs-xs);
+  }
+  .alarm-counts b {
+    font-weight: 300;
+  }
+  .alarm-counts .zero {
+    color: var(--ink-3);
+  }
+
+  /* tour card */
+  .login-beat {
+    flex: none;
+    width: min(25rem, 44%);
+  }
+  .beat {
+    padding: var(--space-3) var(--space-4) var(--space-3);
+    border: var(--border-1) solid var(--line);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+    box-shadow: var(--elev-2);
+  }
+  .beat-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .beat-steps {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-1);
+  }
+  .beat-step {
+    display: flex;
+    align-items: center;
+    height: max(24px, 1.5rem);
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .beat-step i {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 0.1875rem;
+    overflow: hidden;
+    border-radius: 1px;
+    background: var(--line-2);
+  }
+  .beat-step span {
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .beat-step.done span {
+    transform: scaleX(1);
+    opacity: 0.4;
+  }
+  .beat-step.on span {
+    animation: beat-fill linear forwards;
+  }
+  .beat.paused .beat-step.on span {
+    animation-play-state: paused;
+  }
+  .beat-step:hover i {
+    background: var(--ink-3);
+  }
+  @keyframes beat-fill {
+    to {
+      transform: scaleX(1);
+    }
+  }
+  .beat-pause {
+    width: max(24px, 1.75rem);
+    height: max(24px, 1.75rem);
+    margin-right: calc(-1 * var(--space-1\.5));
+  }
+  .beat-body {
+    margin-top: var(--space-1\.5);
+    animation: beat-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .beat-title {
+    font-size: var(--fs-lg);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .beat-text {
+    display: -webkit-box;
+    min-height: 2.9em;
+    margin: var(--space-1) 0 0;
+    overflow: hidden;
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    color: var(--ink-2);
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+  @keyframes beat-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.3rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .sys-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sys-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 1.4rem;
+    padding: 0 var(--space-2);
+    border: var(--border-1) solid var(--line);
+    border-radius: var(--radius-xs);
+    font-size: var(--fs-2xs);
+    font-weight: 500;
+    color: var(--ink-3);
+    transition: color 0.4s, border-color 0.4s, background 0.4s;
+  }
+  .sys-chip.on {
+    border-color: var(--line-2);
+    background: var(--panel-2);
+    color: var(--ink);
+  }
+  .sys-alarm {
+    font-style: normal;
+    font-size: var(--fs-2xs);
+  }
+
+  /* sign-in panel */
+  .login-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    padding: var(--space-8) var(--space-8) var(--space-5);
+    border: var(--border-1) solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    box-shadow: var(--elev-2);
+  }
+  .login-panel-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-5);
+  }
+  .login-h2 {
+    margin: var(--space-2) 0 0;
+    font-size: 2.5rem;
+  }
+  .login-lede {
+    margin: var(--space-3) 0 0;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .login-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .login-tabs button {
+    min-height: 2.25rem;
+  }
+  .roles {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1\.5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .role {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-1) solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--panel-2);
+    text-align: left;
+    transition: border-color 0.15s, background 0.15s, opacity 0.2s;
+  }
+  .role:hover:not(:disabled),
+  .role.busy {
+    border-color: var(--ink-3);
+  }
+  .role:disabled:not(.busy) {
+    opacity: 0.45;
+  }
+  .role-ic {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-md);
+    background: var(--panel-3);
+    color: var(--ink-2);
+    transition: background 0.15s, color 0.15s;
+  }
+  .role:hover:not(:disabled) .role-ic,
+  .role.busy .role-ic {
+    background: var(--ink);
+    color: var(--ink-inv);
+  }
+  .role-name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+  }
+  .role-badge {
+    padding: var(--space-0\.5) var(--space-1\.5);
+    border-radius: var(--radius-xs);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: var(--fs-2xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .role-note {
+    display: -webkit-box;
+    margin-top: var(--space-0\.5);
+    overflow: hidden;
+    font-size: var(--fs-xs);
+    line-height: 1.3;
+    color: var(--ink-3);
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .role-end {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2\.5);
+    color: var(--ink-3);
+  }
+  .role-lvl {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .role-lvl i {
+    width: 0.22rem;
+    height: 0.7rem;
+    border-radius: 1px;
+    background: var(--line-2);
+  }
+  .role-lvl i.on {
+    background: var(--ink-3);
+  }
+  .role-go {
+    transition: transform 0.15s, color 0.15s;
+  }
+  .role:hover:not(:disabled) .role-go {
+    transform: translateX(2px);
+    color: var(--ink);
+  }
+  .login kbd {
+    padding: var(--space-0\.5) var(--space-1\.5);
+    border: var(--border-1) solid var(--line-2);
+    border-bottom-width: 2px;
+    border-radius: var(--radius-xs);
+    font-family: var(--font-mono);
+    font-size: var(--fs-2xs);
+    line-height: 1;
+    color: var(--ink-3);
+  }
+  .login-hint {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1\.5);
+    margin: var(--space-3) 0 0;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  @media (pointer: coarse) {
+    .role-kbd,
+    .login-hint {
+      display: none;
+    }
+    .role {
+      padding-block: var(--space-3);
+    }
+  }
+
+  /* account form */
+  .account {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  /* sign-in fields: the TextField look (components.css) with the sign-in's larger text and touch-friendly height */
+  .account .field {
+    --field-h: var(--control-touch);
+  }
+  .account .field input {
+    font-size: var(--fs-base);
+  }
+  /* the sign-in's native "remember me" checkbox (the Checkbox component hides its input instead) */
+  .check input:not(.check-input) {
+    width: 0.9rem;
+    height: 0.9rem;
+    accent-color: var(--ink);
+  }
+  .caps {
+    font-size: var(--fs-xs);
+    color: var(--p2);
+    white-space: nowrap;
+  }
+  .login-submit {
+    width: 100%;
+    min-height: 2.75rem;
+    font-size: var(--fs-xs);
+  }
+  .login-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    padding: var(--space-2\.5) var(--space-3);
+    border: var(--border-1) solid var(--p1-line);
+    border-radius: var(--radius-md);
+    background: var(--p1-soft);
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+    animation: login-shake 0.42s ease;
+  }
+  .login-alert svg {
+    flex: none;
+    margin-top: var(--space-0\.5);
+    color: var(--p1);
+  }
+  .account .login-alert {
+    margin-top: 0;
+  }
+  @keyframes login-shake {
+    0%,
+    100% {
+      transform: none;
+    }
+    20% {
+      transform: translateX(-4px);
+    }
+    40% {
+      transform: translateX(4px);
+    }
+    60% {
+      transform: translateX(-3px);
+    }
+    80% {
+      transform: translateX(2px);
+    }
+  }
+  .login-wait {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1\.5);
+  }
+  .login-wait span {
+    height: 3.4rem;
+    border: var(--border-1) solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--panel-2);
+    animation: pulse-soft 1.4s ease-in-out infinite;
+  }
+
+  /* panel footer: gateway link and the system-use notice */
+  .login-panel-foot {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2\.5);
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: var(--border-1) solid var(--line);
+  }
+  .gw-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    font-size: var(--fs-xs);
+  }
+  .gw-state {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--ink-2);
+  }
+  .gw-meta {
+    color: var(--ink-3);
+  }
+  .gw-help {
+    margin-top: var(--space-1\.5);
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .gw-help code {
+    font-family: var(--font-mono);
+    font-size: var(--fs-2xs);
+    color: var(--ink-2);
+  }
+  .login-notice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1\.5);
+    margin: 0;
+    font-size: var(--fs-2xs);
+    color: var(--ink-3);
+  }
+
+  /* entrance (once; "backwards" so the exit transition can take over afterwards) and exit */
+  .rise {
+    animation: login-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: var(--d, 0ms);
+  }
+  @keyframes login-rise {
+    from {
+      opacity: 0;
+      transform: translateY(0.6rem);
+    }
+  }
+  .login.is-leaving .login-top,
+  .login.is-leaving .login-intro {
+    opacity: 0;
+    transform: translateY(0.5rem);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  .login.is-leaving .login-panel {
+    opacity: 0;
+    transform: translateX(1rem);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+
+  /* tablets in portrait and narrow windows: model on top, panel below */
+  @media (max-width: 1023px), (orientation: portrait) {
+    .login {
+      --login-gap: 0.875rem;
+    }
+    .login-grid {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .login-hero {
+      padding: var(--space-1) var(--space-1) 0;
+    }
+    .login-title {
+      margin-top: var(--space-1\.5);
+      font-size: 3.5rem;
+    }
+    .login-sub,
+    .login-lede {
+      display: none;
+    }
+    .login-intro {
+      gap: var(--space-4);
+    }
+    .login-intro-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--space-3);
+    }
+    .login-beat {
+      width: 100%;
+    }
+    .beat-text {
+      min-height: 0;
+      -webkit-line-clamp: 2;
+    }
+    .vital .vital-v {
+      font-size: 1.5rem;
+    }
+    .vital {
+      padding-right: var(--space-2);
+    }
+    .vital + .vital {
+      padding-left: var(--space-3);
+    }
+    .login-panel {
+      padding: var(--space-5) var(--space-5) var(--space-4);
+    }
+    .login-panel-main {
+      justify-content: flex-start;
+      gap: var(--space-4);
+    }
+    .login-h2 {
+      font-size: 2rem;
+    }
+  }
+  /* short landscape windows */
+  @media (max-height: 680px) and (orientation: landscape) {
+    .login-title {
+      font-size: 4.25rem;
+    }
+    .login-sub,
+    .login-lede {
+      display: none;
+    }
+  }
+  /* phones: three headline vitals, no tour caption */
+  @media (max-width: 640px) {
+    .vitals {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .vital:nth-child(n + 4) {
+      display: none;
+    }
+    .login-beat {
+      display: none;
+    }
+    .login-title {
+      font-size: 2.75rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rise,
+    .beat-body,
+    .login-alert,
+    .live-dot::after,
+    .login-wait span {
+      animation: none;
+    }
+    .beat-step.on span {
+      animation: none;
+      transform: scaleX(1);
+    }
+    .login-scene {
+      transition: none;
+    }
+  }
+
+  @keyframes blink-soft {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+}

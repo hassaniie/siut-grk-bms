@@ -1,0 +1,39 @@
+{
+  "users": [
+    {
+      "username": "admin",
+      "name": "System Administrator",
+      "role": "admin",
+      "salt": "26e1a6f10af0dfce628adddec5c25077",
+      "hash": "aacaba4417aa7315017c76ae387623986755b286646f3d2012365ee4b7489150"
+    },
+    {
+      "username": "supervisor",
+      "name": "Shift Supervisor",
+      "role": "supervisor",
+      "salt": "00795e5dcc837bc0f14ceb9db3c15a4e",
+      "hash": "00d0fa6519ede66d6c8c2e0e1579555ab6d3d86271b26c8a501167144b1b485b"
+    },
+    {
+      "username": "operator",
+      "name": "Control Room Operator",
+      "role": "operator",
+      "salt": "c5bba061daaf45a9bc9ee5e9d691bf82",
+      "hash": "326db5174847a92c53bd3a36266eb97e929a12575a68ed93b17bcfe3d0b87a76"
+    },
+    {
+      "username": "management",
+      "name": "Hospital Management",
+      "role": "management",
+      "salt": "4d31f45805cbf78d32bb2f4dcd7b1b71",
+      "hash": "b95e2d4ab55ee39929e9a1fa7ccdbd7d47590554e36efca56ce55b49790786d3"
+    },
+    {
+      "username": "viewer",
+      "name": "Read-only Viewer",
+      "role": "viewer",
+      "salt": "24fc030504dc3c74bf48f33e18a1db5e",
+      "hash": "099af3c02c963f4b0c395b082137950539fe08c3c7db47d5bdca174d1b371e6d"
+    }
+  ]
+}

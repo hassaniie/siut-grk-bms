@@ -1,0 +1,46 @@
+{
+  "_readme": "Copy to data/field.json and replace the hosts, units and addresses with the commissioning register maps (BACnet objects from the panel's EDE list). Points listed here come from the field; the rest stay simulated in demo mode (or show no data with BMS_DEMO=false). Modbus addresses are protocol addresses (0-based): holding register 40001 is address 0. BACnet devices go through the BACnet bridge (npm run bridge:setup; set BMS_BRIDGE_KEY). See docs/INTEGRATION.md, Field drivers and BACnet bridge.",
+  "connections": {
+    "lv-panel": {"protocol": "modbus-tcp", "host": "10.20.4.21", "port": 502, "pollMs": 1000, "timeoutMs": 1500},
+    "genset-sync": {"protocol": "modbus-tcp", "host": "10.20.4.30", "port": 502, "pollMs": 1000},
+    "ahu-ddc": {"protocol": "modbus-tcp", "host": "10.20.2.21", "port": 502, "pollMs": 1000, "timeoutMs": 1500},
+    "split-gw": {"protocol": "modbus-tcp", "host": "10.20.2.31", "port": 502, "pollMs": 5000},
+    "fire-panel": {"protocol": "bacnet", "address": "10.20.1.10", "instance": 1001, "integrityMs": 10000}
+  },
+  "points": {
+    "RF.LV.EN.EMI1.kw": {"conn": "lv-panel", "unit": 1, "table": "holding", "address": 3059, "type": "f32", "wordOrder": "big"},
+    "RF.LV.EN.EMI1.kwh": {"conn": "lv-panel", "unit": 1, "table": "holding", "address": 3203, "type": "u32", "scale": 0.001},
+    "RF.LV.EN.EMI1.pf": {"conn": "lv-panel", "unit": 1, "table": "holding", "address": 3083, "type": "f32"},
+    "RF.LV.EN.ACBI1.state": {"conn": "lv-panel", "unit": 10, "table": "discrete", "address": 0, "map": {"true": "closed", "false": "open"}, "write": {"table": "coil", "address": 0}},
+    "RF.LV.EN.ACBI2.state": {"conn": "lv-panel", "unit": 10, "table": "discrete", "address": 1, "map": {"true": "closed", "false": "open"}, "write": {"table": "coil", "address": 1}},
+    "SITE.GEN.EN.GEN1.fuel": {"conn": "genset-sync", "unit": 1, "table": "input", "address": 20, "type": "u16", "scale": 0.1},
+    "SITE.GEN.EN.GEN1.status": {"conn": "genset-sync", "unit": 1, "table": "input", "address": 1, "map": {"0": "standby", "1": "cranking", "2": "running", "3": "on-load", "4": "cooldown", "5": "fault"}, "write": false},
+    "RF.LV.EN.ATS01.tRetransfer": {"conn": "genset-sync", "unit": 1, "table": "holding", "address": 120, "type": "u16"},
+    "GF.AHU1.HV.AHU01.on": {"conn": "ahu-ddc", "unit": 1, "table": "coil", "address": 0},
+    "GF.AHU1.HV.AHU01.status": {"conn": "ahu-ddc", "unit": 1, "table": "input", "address": 0, "map": {"0": "stopped", "1": "run", "2": "fault", "3": "fire-stop"}, "write": false},
+    "GF.AHU1.HV.AHU01.sp": {"conn": "ahu-ddc", "unit": 1, "table": "holding", "address": 10, "type": "u16", "scale": 0.1},
+    "GF.AHU1.HV.AHU01.sat": {"conn": "ahu-ddc", "unit": 1, "table": "input", "address": 2, "type": "s16", "scale": 0.1},
+    "GF.AHU1.HV.AHU01.rat": {"conn": "ahu-ddc", "unit": 1, "table": "input", "address": 3, "type": "s16", "scale": 0.1},
+    "GF.AHU1.HV.AHU01.f9": {"conn": "ahu-ddc", "unit": 1, "table": "input", "address": 8, "type": "u16"},
+    "GF.AHU1.HV.AHU01.flow": {"conn": "ahu-ddc", "unit": 1, "table": "input", "address": 9, "map": {"0": "off", "1": "proven", "2": "no-flow"}, "write": false},
+    "GF.IT.HV.AC03.on": {"conn": "split-gw", "unit": 3, "table": "coil", "address": 0},
+    "GF.IT.HV.AC03.sp": {"conn": "split-gw", "unit": 3, "table": "holding", "address": 1, "type": "u16", "scale": 0.1},
+    "GF.IT.HV.AC03.rt": {"conn": "split-gw", "unit": 3, "table": "input", "address": 0, "type": "s16", "scale": 0.1},
+    "GF.SEC.FA.FACP.status": {"conn": "fire-panel", "object": "multi-state-input,1", "map": {"1": "normal", "2": "fire", "3": "fault", "4": "supervisory", "5": "disabled"}},
+    "GF.EMR.FA.SD01.state": {"conn": "fire-panel", "object": "life-safety-point,1", "map": {"quiet": "normal", "pre-alarm": "prealarm", "alarm": "alarm", "fault": "fault", "disabled": "disabled", "fault-pre-alarm": "prealarm", "fault-alarm": "alarm"}},
+    "GF.EMR.FA.SD01.value": {"conn": "fire-panel", "object": "life-safety-point,1", "property": "direct-reading"},
+    "GF.COR6.FA.MCP01.state": {"conn": "fire-panel", "object": "life-safety-point,3", "map": {"quiet": "normal", "alarm": "alarm", "fault": "fault", "disabled": "disabled"}},
+    "GF.EMR.FA.SND01.on": {"conn": "fire-panel", "object": "binary-input,1"}
+  },
+  "actions": {
+    "GF.SEC.FA.FACP": {
+      "conn": "fire-panel",
+      "ack": {"write": {"object": "binary-value,4", "value": "active"}},
+      "silence": {"operation": "silence"},
+      "resound": {"operation": "unsilence"},
+      "reset": {"operation": "reset"},
+      "disable": {"write": {"object": "$device", "property": "mode", "value": "disabled"}},
+      "enable": {"write": {"object": "$device", "property": "mode", "value": "on"}}
+    }
+  }
+}

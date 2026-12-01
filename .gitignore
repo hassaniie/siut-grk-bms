@@ -1,0 +1,19 @@
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+.npm-cache/
+apps/gateway/data/
+tools/digitize/.venv/
+tools/digitize/out/
+apps/bacnet-bridge/.venv/
+__pycache__/
+*.tsbuildinfo
+# plaintext demo passwords stay local (users.json holds the hashes)
+apps/gateway/seed/DEMO_CREDENTIALS.md

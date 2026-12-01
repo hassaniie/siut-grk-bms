@@ -17,7 +17,7 @@ import { tags, useTagVersion } from "@/data/tags";
 import { fmt } from "@/lib/format";
 import { useView } from "@/state/view";
 import { cx } from "@/ui";
-import { CUT, floorAnim } from "./floorState";
+import { CUT, ELEV, floorAnim } from "./floorState";
 import { markMotion } from "./frames";
 import { H, X, Z } from "./geo";
 import { labelPortal } from "./Labels";
@@ -220,6 +220,8 @@ export function WaterPlant({ floor, pal }: { floor: FloorId; pal: Palette3D }) {
   if (!devices.length) return null;
   return (
     <group>
+      {/* the RF plant is drawn in the cut views only, where the tank sits on the cut walls */}
+      {floor === "RF" && <SupplyPipe pal={pal} base={CUT} />}
       {devices.map((d) => {
         const p = d.pos!;
         const at: [number, number, number] = [X(p[0]), 0, Z(p[1])];
@@ -425,6 +427,142 @@ function TankLabel({ id, at, show, roof }: { id: string; at: [number, number, nu
           {typeof eta === "number" && <span className="num text-p3-text">LL in {etaText(eta)}</span>}
         </button>
       </Html>
+    </group>
+  );
+}
+
+// ---------------------------------------------------------------- pipes and flow (phase 2)
+// The route follows the devices' positions (the drawings' plumbing route is not in the model yet): municipal inlet →
+// V-01 → FM-02 → fill header over both tank pits; suction from both tanks to the pumps; discharge header east along the
+// support block, across the yard and up the building's north wall to the roof tank (exterior view only, the floors
+// part in the others); supply from the tank through PT-01, FM-01 and V-02 into the building; irrigation through V-03
+// to the garden. Dots run along a pipe only while its own flow tag says water moves, faster with more flow; on the low
+// and control-room quality settings they stand still.
+const W_ID = {
+  p1: "SITE.PMP.WT.P01", p2: "SITE.PMP.WT.P02", v1: "SITE.PMP.WT.V01", v3: "SITE.PMP.WT.V03", fm2: "SITE.PMP.WT.FM02",
+  fm1: "RF.BMW.WT.FM01", ugt1: TANK_DEVICE["UGT-1"], ugt2: TANK_DEVICE["UGT-2"],
+};
+/** a pipe run: [x ft, y ft, height m] corners */
+type Run = { pts: [number, number, number][]; r: number; flow: () => number };
+const PH = PIPE_Y * 1.4; // the inline devices' pipe centre (they are drawn at 1.4×)
+const pumped = () => tags.num(`${W_ID.p1}.flow`) + tags.num(`${W_ID.p2}.flow`);
+const muni = () => tags.num(`${W_ID.fm2}.flow`);
+const UG_IN = -H(UG_DEPTH) + 1.2; // a drop pipe ends above the water
+const UG_OUT = -H(UG_DEPTH) + 0.6; // a suction pipe starts near the floor
+/** the pump discharge stub: the pumps are turned north-south, so the volute's riser tops out north of the pump */
+const PUMP_TOP: [number, number] = [2.07, 1.57]; // ft north of the pump, m above the floor
+
+function siteRuns(): Run[] {
+  const roof = ELEV.RF + H(FLOORS.RF.height) + 0.18 + H(FLOORS.RF.tank!.height) + 0.4;
+  return [
+    // municipal inlet through V-01 and FM-02, then the fill header over both pits with a drop into each tank
+    { pts: [[-14, 126, PH], [4.6, 126, PH], [4.6, 128, PH], [27, 128, PH], [40, 128, PH]], r: 0.08, flow: muni },
+    { pts: [[40, 128, PH], [40, 128, UG_IN]], r: 0.07, flow: () => tags.num(`${W_ID.ugt1}.inflow`) },
+    { pts: [[40, 128, PH], [65.5, 128, PH], [65.5, 128, UG_IN]], r: 0.07, flow: () => tags.num(`${W_ID.ugt2}.inflow`) },
+    // suction: from near the floor of each tank up and west to the pumps
+    { pts: [[60, 121, UG_OUT], [60, 121, 0.58], [33, 121, 0.58]], r: 0.08, flow: () => pumped() / 2 },
+    { pts: [[33, 121, UG_OUT], [33, 121, 0.58], [13, 121, 0.58]], r: 0.09, flow: pumped },
+    { pts: [[13, 121, 0.58], [13, 119.4, 0.58]], r: 0.07, flow: () => tags.num(`${W_ID.p2}.flow`) },
+    { pts: [[13, 121, 0.58], [7, 121, 0.58], [7, 119.4, 0.58]], r: 0.07, flow: () => tags.num(`${W_ID.p1}.flow`) },
+    // discharge: each pump up to the header, east along the block, across the yard to the north wall
+    { pts: [[7, 116 + PUMP_TOP[0], PUMP_TOP[1]], [7, 116 + PUMP_TOP[0], 2.4], [13, 116 + PUMP_TOP[0], 2.4]], r: 0.07, flow: () => tags.num(`${W_ID.p1}.flow`) },
+    { pts: [[13, 116 + PUMP_TOP[0], PUMP_TOP[1]], [13, 116 + PUMP_TOP[0], 2.4]], r: 0.07, flow: () => tags.num(`${W_ID.p2}.flow`) },
+    { pts: [[13, 116 + PUMP_TOP[0], 2.4], [124, 116 + PUMP_TOP[0], 2.4], [124, 93.5, 2.4]], r: 0.09, flow: pumped },
+    // irrigation: off the suction header, through V-03, out to the garden south of the block
+    { pts: [[22, 121, 0.58], [22, 126, PH], [15, 126, PH], [15, 104, PH], [15, 104, 0.05]], r: 0.06, flow: () => (tags.str(`${W_ID.v3}.status`) === "open" ? 38 : 0) },
+    // the riser up the north wall and over into the roof tank (exterior view)
+    { pts: [[124, 93.5, 2.4], [124, 93.5, roof], [124, 89, roof], [124, 89, roof - 0.6]], r: 0.09, flow: pumped },
+  ];
+}
+const RISER = 11; // index of the riser run above
+
+/** the site's water pipes (Water view): in the Site group, so in world coordinates */
+export function WaterPipes({ pal }: { pal: Palette3D }) {
+  const mode = useView((s) => s.mode);
+  const runs = useMemo(siteRuns, []);
+  const shown = runs.filter((_, i) => i !== RISER || mode === "exterior");
+  return <PipeRuns runs={shown} pal={pal} />;
+}
+
+/** the roof tank's supply line (RF floor group): down from the tank, west through PT-01, FM-01 and V-02, into the floor */
+export function SupplyPipe({ pal, base }: { pal: Palette3D; base: number }) {
+  const runs = useMemo<Run[]>(() => [
+    { pts: [[131, 63, base + 0.2], [131, 63, PH], [121.6, 63, PH], [121.6, 63, -0.2]], r: 0.08, flow: () => tags.num(`${W_ID.fm1}.flow`) },
+  ], [base]);
+  return <PipeRuns runs={runs} pal={pal} />;
+}
+
+const tmpPM = new THREE.Matrix4();
+const tmpPV = new THREE.Vector3();
+const tmpPS = new THREE.Vector3();
+const tmpPQ = new THREE.Quaternion();
+const UPY = new THREE.Vector3(0, 1, 0);
+
+function PipeRuns({ runs, pal }: { runs: Run[]; pal: Palette3D }) {
+  const motionOk = useMotionOk();
+  // straight segments as one merged mesh, with a ball at every corner
+  const geo = useMemo(() => {
+    const parts: THREE.BufferGeometry[] = [];
+    const paths = runs.map((run) => run.pts.map(([x, y, h]) => new THREE.Vector3(X(x), h, Z(y))));
+    paths.forEach((p, k) => {
+      for (let i = 0; i < p.length - 1; i++) {
+        const a = p[i], b = p[i + 1], len = a.distanceTo(b);
+        if (len < 1e-3) continue;
+        const g = new THREE.CylinderGeometry(runs[k].r, runs[k].r, len, 12, 1, true);
+        tmpPQ.setFromUnitVectors(UPY, tmpPV.subVectors(b, a).normalize());
+        g.applyMatrix4(tmpPM.compose(tmpPS.addVectors(a, b).multiplyScalar(0.5), tmpPQ, new THREE.Vector3(1, 1, 1)));
+        parts.push(g);
+      }
+      for (let i = 1; i < p.length - 1; i++) parts.push(new THREE.SphereGeometry(runs[k].r * 1.15, 10, 8).translate(p[i].x, p[i].y, p[i].z));
+    });
+    const lens = paths.map((p) => p.slice(1).reduce((s, v, i) => s + v.distanceTo(p[i]), 0));
+    return { pipe: merge(...parts), paths, lens };
+  }, [runs]);
+  useEffect(() => () => geo.pipe.dispose(), [geo]);
+  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: pal.plantDuct, roughness: 0.45, metalness: 0.35 }), [pal]);
+  const dotMat = useMemo(() => new THREE.MeshBasicMaterial({ color: pal.water, toneMapped: false }), [pal]);
+  useEffect(() => () => { mat.dispose(); dotMat.dispose(); }, [mat, dotMat]);
+  // dots every 1.2 m along each run
+  const SP = 1.2;
+  const counts = geo.lens.map((l) => Math.max(1, Math.floor(l / SP)));
+  const total = counts.reduce((a, b) => a + b, 0);
+  const dots = useRef<THREE.InstancedMesh>(null);
+  const phase = useRef(runs.map(() => 0));
+  const prev = useRef(0);
+  const at = (p: THREE.Vector3[], d: number, out: THREE.Vector3) => {
+    for (let i = 0; i < p.length - 1; i++) {
+      const l = p[i].distanceTo(p[i + 1]);
+      if (d <= l) return out.lerpVectors(p[i], p[i + 1], l > 0 ? d / l : 0);
+      d -= l;
+    }
+    return out.copy(p[p.length - 1]);
+  };
+  useFrame(({ clock }) => {
+    const m = dots.current;
+    if (!m) return;
+    const t = clock.elapsedTime;
+    const dt = Math.min(0.25, Math.max(0, t - prev.current));
+    prev.current = t;
+    let n = 0, moving = false;
+    runs.forEach((run, k) => {
+      const f = Math.max(0, run.flow());
+      if (f > 0 && motionOk) { phase.current[k] = (phase.current[k] + dt * Math.min(2.4, 0.5 + f / 120)) % SP; moving = true; }
+      for (let i = 0; i < counts[k]; i++, n++) {
+        const s = f > 0 ? 1 : 0.0001;
+        at(geo.paths[k], i * SP + phase.current[k], tmpPV);
+        tmpPS.setScalar(s);
+        m.setMatrixAt(n, tmpPM.compose(tmpPV, tmpPQ.identity(), tmpPS));
+      }
+    });
+    m.instanceMatrix.needsUpdate = true;
+    if (moving) markMotion(24);
+  });
+  return (
+    <group>
+      <mesh geometry={geo.pipe} material={mat} castShadow raycast={() => null} />
+      <instancedMesh ref={dots} args={[undefined, dotMat, total]} frustumCulled={false} raycast={() => null}>
+        <sphereGeometry args={[0.11, 10, 8]} />
+      </instancedMesh>
     </group>
   );
 }

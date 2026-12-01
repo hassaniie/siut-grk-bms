@@ -12,7 +12,7 @@ import { FT } from "@bms/shared";
 import type { Palette3D } from "./palette";
 import { FloorPins } from "./Pins";
 import { Ghost, RoomTile, XrayRooms } from "./Building";
-import { UG_PIT, UG_ROOMS, UgTanks } from "./WaterPlant";
+import { UG_PIT, UG_ROOMS, UgTanks, WaterPipes } from "./WaterPlant";
 
 const SF = BUILDING.siteFeatures;
 
@@ -57,6 +57,7 @@ export function Site({ pal, xray = false }: { pal: Palette3D; xray?: boolean }) 
         </>
       )}
       {waterView && !hideSite && <UgTanks pal={pal} />}
+      {waterView && !hideSite && <WaterPipes pal={pal} />}
       {sys === "energy" && !hideSite && <Trench pal={pal} />}
     </group>
   );

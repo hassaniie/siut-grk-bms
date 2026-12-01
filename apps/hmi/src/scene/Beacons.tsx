@@ -17,8 +17,7 @@ import { simNow, useLive } from "@/data/live";
 import { ago } from "@/lib/format";
 import { locateIncident } from "@/shell/AlarmBanner";
 import { useView } from "@/state/view";
-import { Tooltip } from "@/ui";
-import { PriorityMark } from "@/ui/primitives";
+import { PriorityMark, Tooltip } from "@/ui";
 import { floorAnim } from "./floorState";
 import { markMotion } from "./frames";
 import { X, Z } from "./geo";
@@ -137,7 +136,7 @@ function Beacon({ item, pal, labels }: { item?: Placed; pal: Palette3D; labels: 
             className="touch-hit flex max-w-64 items-center gap-1.5 whitespace-nowrap rounded-xs border border-line-2 bg-panel-2 px-2 py-1 text-xs font-semibold text-ink shadow-elev-2"
             aria-label={item ? `Incident ${item.inc.id}: ${label}. Show it on the model` : undefined}
           >
-            {item && <PriorityMark p={p} size={12} blink={unack} hollow={cleared} />}
+            {item && <PriorityMark state={unack ? "unack" : cleared ? "rtn-unack" : "acked"} priority={p} px={12} />}
             <span className="truncate">{item?.inc.title}</span>
             {item && <span className="num font-normal text-ink-3">{ago(item.inc.openedAt, simNow())}</span>}
           </button>

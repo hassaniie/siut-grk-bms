@@ -69,7 +69,7 @@ Never display a frozen value as if it were live.
 - Supported sizes: 1920×1080, 1440×900 and 1366×768 (compact density), 1180×820 and 820×1180 (tablets, comfortable
   density), each in both themes. Check a screen at all five, with its drawers open at the tablet sizes.
 - Table rows are `row-h` tall everywhere (`dense` makes the text smaller, never the row); don't pass `rowRem`.
-- Lists never scroll: use `usePaged` / `DataTable` (as many rows as fit, page dots; `PagedTable` wraps it) or
+- Lists never scroll: use `usePaged` / `DataTable` (as many rows as fit, page dots) or
   `useGridPaged` (tile grids). `usePaged` measures the first rendered row, so rows that grow in the comfortable density
   still fit.
 - Cards size their content to the card (`container-type: size`); a card that sizes to its content inside a grid `auto`
@@ -186,11 +186,13 @@ both themes and both densities:
   tone; `TONE_TEXT`, `TONE_FILL`, `TONE_SOFT` and `TONE_BORDER` map a tone to whole class names. Tailwind only finds
   class names written out in full, so never build one (`text-${tone}-text`).
 
-Every screen draws with these since migration phase 3; new code imports from `@/ui`. The older names still work as thin
-wrappers: `ui/primitives.tsx` (`Card`, `Value`, `Toggle`, `Seg`, `Spark` …), `systems/kit.tsx` (`StateChip`, `Led`,
-`Kv`, `AnalogBar`, `FillSpark`, `PagedTable`, `FilterChips`), `systems/controls.tsx` (`PointToggle`, `PointSeg`,
-`SetpointStepper`, `PointSlider`, `PowerButton`) and `systems/shared.tsx` (`PointSpark`); `WsLayout` and `RailCard` are
-app layout, not components. The old alias class names (`.btn-ink`, `.btn.on`, `.seg button.on`, `.field.invalid`) were
+Every screen imports its components from `@/ui` and nowhere else (`lint:ds` rule `ui-import`; `@/ui/EChart` and
+`@/ui/BrandMark` are imported directly so the chart library loads only where a chart is drawn). The older wrapper
+modules were retired on 2026-12-01: `ui/primitives.tsx` is gone, and `systems/kit.tsx`, `systems/controls.tsx` and
+`systems/shared.tsx` hold app logic only (`useApi`, `WsLayout`, `RailCard`, `AlarmCard`, `PointRows`, `ContextShell` …),
+never a component that renames another's props. A control bound to a point (`Switch`, `SegmentedControl`, `Slider`,
+`Stepper`, `PowerButton`) takes its accessible name from the point when no `label` is given. A one-line empty message is
+`<EmptyState variant="text">`. The old alias class names (`.btn-ink`, `.btn.on`, `.seg button.on`, `.field.invalid`) were
 removed on 2026-12-01: a pressed button is `pressed`, a chosen segment `aria-checked`, a chosen tab `aria-selected`.
 
 - Overlays (tooltips, menus, the calendar, dialogs) render into `<body>` and carry the theme and density of the
@@ -296,9 +298,9 @@ runs, and read live-data changes (a level, a forecast line, an alarm) for what t
   A tooltip is for pointer users only: anything a screen reader needs (a column's full name, what a cell means) is in
   the markup too (`sr-only` text or `aria-label`).
 - **Headings and names.** The shell's `h1` (screen-reader only) names the view; `Card`, `Dialog` and `Drawer` titles
-  are `h2`, so a screen reader can jump card to card. Every control has an accessible name: `Switch`, `Toggle`,
-  `SegmentedControl` and `Seg` require `label` (the row label they sit beside). `DataTable` and `PagedTable` require
-  `label` too ("Active alarms"). A `DataTable` with `onSelect` is a `grid` and one Tab stop: the arrow keys, Home and
+  are `h2`, so a screen reader can jump card to card. Every control has an accessible name: `Switch` and
+  `SegmentedControl` take `label` (the row label they sit beside), or the point's name when bound to one. `DataTable`
+  requires `label` ("Active alarms"). A `DataTable` with `onSelect` is a `grid` and one Tab stop: the arrow keys, Home and
   End move between rows, Page Up / Page Down turn the page, Enter or Space selects. A table drawn by hand (the
   cause-and-effect matrix) carries `role="table"`, rows, column and row headers. The shell's side panels are named
   regions ("Context", "System cards"); the 3D canvases are `role="img"` with a name (the floor stack, lists and cards

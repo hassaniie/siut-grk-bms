@@ -10,12 +10,11 @@ import { simNow, useLive } from "@/data/live";
 import { tags, useTagVersion } from "@/data/tags";
 import { cap, clock, fmt } from "@/lib/format";
 import { useView, type SystemView } from "@/state/view";
-import { Bar, Card, Empty, PageDots, Stat, usePaged } from "@/ui/primitives";
 import { PointRows } from "./controls";
 import { AlarmMiniList, ContextShell, DeviceHeaderSub, LocateButton, roomSub, Section } from "./shared";
 import { ClinicalStrip } from "./clinical";
 import { roomSubDb } from "@/scene/overlay";
-import { AlarmRow, Button, cx, ListRow, PriorityMark as UiPriorityMark, textClass, Tile } from "@/ui";
+import { AlarmRow, Bar, Button, Card, cx, EmptyState, ListRow, PageDots, PriorityMark as UiPriorityMark, Stat, textClass, Tile, usePaged } from "@/ui";
 
 // ---------------------------------------------------------------- right panel
 export function OverviewCards() {
@@ -112,12 +111,12 @@ function ActiveAlarmsCard({ className }: { className?: string }) {
   return (
     <Card title={`Active alarms · ${list.length}`} className={className} onExpand={() => useView.getState().setTool("alarms")} bodyClass="flex flex-col">
       <div ref={pg.ref} className="min-h-0 flex-1">
-        {!list.length ? <Empty>All systems normal</Empty> : pg.slice.map((a) => {
+        {!list.length ? <EmptyState variant="text">All systems normal</EmptyState> : pg.slice.map((a) => {
           const d = reg?.deviceById.get(a.device);
           return <AlarmRow key={a.id} alarm={a} stacked className="h-10" place={`${d?.tag ?? a.device} · ${a.room ? ROOMS.get(a.room)?.room.name : FLOOR_LABEL[a.floor]}`} now={simNow()} onOpen={d ? () => useView.getState().selectDevice(d.id, d.floor, d.room) : undefined} />;
         })}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </Card>
   );
 }
@@ -131,7 +130,7 @@ function TodayCard({ className }: { className?: string }) {
   return (
     <Card className={className} title="Today" fit>
       <div className="grid h-full grid-cols-2 content-between gap-x-4 gap-y-2">
-        <Stat label="Building demand" sub={<Bar value={demand} max={CONTRACT_DEMAND_KW} warn={CONTRACT_DEMAND_KW * 0.85} />}>{fmt(demand, 0)} <span className="text-xs text-ink-3">kW</span></Stat>
+        <Stat label="Building demand" sub={<Bar height={6} value={demand} max={CONTRACT_DEMAND_KW} warn={CONTRACT_DEMAND_KW * 0.85} />}>{fmt(demand, 0)} <span className="text-xs text-ink-3">kW</span></Stat>
         <Stat label="MDI this month" sub={tags.str("RF.LV.EN.EMI1.mdiAt") || "—"}>{fmt(mdi, 0)} <span className="text-xs text-ink-3">kW</span></Stat>
         <Stat label="Solar now / today" sub={`${fmt(pvDay, 0)} kWh generated`}>{fmt(pv, 1)} <span className="text-xs text-ink-3">kW</span></Stat>
         <Stat label="Water used today" sub={`${fmt(tags.num("RF.BMW.WT.FM01.flow"), 0)} L/min now`}>{fmt(tags.num("RF.BMW.WT.FM01.today") / 1000, 1)} <span className="text-xs text-ink-3">m³</span></Stat>
@@ -160,7 +159,7 @@ export function OverviewHome() {
               <span className={cx(`chip ${run.active ? "pulse" : ""}`, run.active ? "text-p2-text" : undefined)}>{run.active ? "ACTIVE" : "COMPLETE"}</span>
             </div>
             <div className="mt-1 truncate text-2xs text-ink-3">{run.trigger}</div>
-            <div className="mt-2"><Bar value={run.steps.filter((s) => s.status === "done").length} max={run.steps.length} color="var(--ink)" /></div>
+            <div className="mt-2"><Bar height={6} value={run.steps.filter((s) => s.status === "done").length} max={run.steps.length} color="var(--ink)" /></div>
           </Tile>
         ) : <div className="text-xs text-ink-3">No cause &amp; effect sequences have run.</div>}
       </Section>
@@ -184,7 +183,7 @@ function EventsMini({ events }: { events: ReturnType<typeof useLive.getState>["e
           </ListRow>
         ))}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </div>
   );
 }
@@ -254,7 +253,7 @@ export function FloorContext({ f }: { f: FloorId }) {
             );
           })}
         </div>
-        <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+        <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
       </Section>
     </ContextShell>
   );

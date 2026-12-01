@@ -9,9 +9,8 @@ import { simNow, useLive } from "@/data/live";
 import { dateTime, pkt } from "@/lib/format";
 import { useView } from "@/state/view";
 import { chartTheme, EChart } from "@/ui/EChart";
-import { Empty, PageDots, Seg, Toggle, usePaged } from "@/ui/primitives";
-import { FilterChips, RailCard, useApi, useTick, WsLayout } from "../kit";
-import { Button, IconButton, ListRow, TextField } from "@/ui";
+import { RailCard, useApi, useTick, WsLayout } from "../kit";
+import { Button, EmptyState, FilterChips, IconButton, ListRow, PageDots, SegmentedControl, Switch, TextField, usePaged } from "@/ui";
 
 type Range = "1h" | "6h" | "24h" | "7d" | "30d";
 const SPAN: Record<Range, number> = { "1h": 3600_000, "6h": 6 * 3600_000, "24h": 86400_000, "7d": 7 * 86400_000, "30d": 30 * 86400_000 };
@@ -65,7 +64,7 @@ function PenPicker({ pens, toggle }: { pens: string[]; toggle: (id: string) => v
   return (
     <RailCard title={`Points · ${points.length}`}>
       <TextField label="Search points" hideLabel size="md" icon={Search} value={q} onChange={setQ} placeholder="Search tag, room or signal" />
-      <FilterChips value={sys} onChange={setSys} options={(["all", "hvac", "energy", "water", "lighting", "fire", "site"] as const).map((s) => ({ v: s, label: s === "all" ? "All" : s === "site" ? "Weather" : SYSTEM_BY_ID[s].short }))} />
+      <FilterChips value={sys} onChange={setSys} options={(["all", "hvac", "energy", "water", "lighting", "fire", "site"] as const).map((s) => ({ value: s, label: s === "all" ? "All" : s === "site" ? "Weather" : SYSTEM_BY_ID[s].short }))} />
       <div ref={pg.ref} className="min-h-0 flex-1">
         {pg.slice.map((p) => {
           const l = label(reg, p.id);
@@ -78,7 +77,7 @@ function PenPicker({ pens, toggle }: { pens: string[]; toggle: (id: string) => v
           );
         })}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </RailCard>
   );
 }
@@ -146,8 +145,8 @@ export function TrendsWorkspace() {
   return (
     <WsLayout rail={<PenPicker pens={pens} toggle={toggle} />}>
       <div className="flex flex-none flex-wrap items-center gap-2">
-        <Seg label="Trend period" value={range} onChange={setRange} options={(Object.keys(SPAN) as Range[]).map((r) => ({ v: r, label: r }))} />
-        <span className="flex items-center gap-2 text-xs text-ink-2"><Toggle on={compare} onChange={setCompare} label="Compare previous period" /> Compare previous</span>
+        <SegmentedControl label="Trend period" value={range} onChange={setRange} options={(Object.keys(SPAN) as Range[]).map((r) => ({ value: r, label: r }))} />
+        <span className="flex items-center gap-2 text-xs text-ink-2"><Switch checked={compare} onChange={setCompare} label="Compare previous period" /> Compare previous</span>
         <span className="h-5 w-px bg-line" />
         <span className="micro">Presets</span>
         {P.map((p) => <Button key={p.id} size="sm" onClick={() => setPens(p.pens.slice(0, MAX_PENS))}>{p.label}</Button>)}
@@ -167,7 +166,7 @@ export function TrendsWorkspace() {
         })}
         {!pens.length && <span className="text-xs text-ink-3">Add points from the list on the right, or choose a preset.</span>}
       </div>
-      <div className="panel min-h-0 flex-1 p-2">{pens.length ? (cur.loading && !cur.data ? <Empty>Loading history…</Empty> : <EChart option={option} />) : <Empty>No pens selected</Empty>}</div>
+      <div className="panel min-h-0 flex-1 p-2">{pens.length ? (cur.loading && !cur.data ? <EmptyState variant="text">Loading history…</EmptyState> : <EChart option={option} />) : <EmptyState variant="text">No pens selected</EmptyState>}</div>
     </WsLayout>
   );
 }

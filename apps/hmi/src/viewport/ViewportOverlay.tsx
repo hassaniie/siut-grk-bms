@@ -13,7 +13,7 @@ import { useView, type SystemView, type ViewMode } from "@/state/view";
 import { stopBench, useBench } from "@/scene/bench";
 import { DeviceKey } from "./DeviceKey";
 import { HoverCard } from "./HoverCard";
-import { Button, cx, IconButton, ListRow, PriorityMark, SegmentedControl, Tooltip } from "@/ui";
+import { Button, cx, IconButton, ListRow, PriorityMark, SegmentedControl } from "@/ui";
 
 export function ViewportOverlay() {
   return (

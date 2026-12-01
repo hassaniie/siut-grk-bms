@@ -1,17 +1,15 @@
 "use client";
 import { ArrowLeft, Ban, Crosshair, Wrench } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Alarm, DeviceDef, Priority } from "@bms/shared";
 import { CRITICALITY_LABEL, CRITICALITY_NOTE, ftIn, roomCriticality, SYSTEM_BY_ID, ZONE_BY_ID } from "@bms/shared";
 import { isUnack } from "@/data/alarms";
 import { FLOOR_LABEL, ROOMS } from "@/data/building";
 import { useCan } from "@/data/commands";
-import { api } from "@/data/gateway";
 import { ackAlarms, simNow, useLive } from "@/data/live";
 import { ago } from "@/lib/format";
 import { useView } from "@/state/view";
-import { Button, IconButton, Sparkline, Tooltip } from "@/ui";
-import { PriorityMark } from "@/ui/primitives";
+import { Button, IconButton, PriorityMark, Tooltip } from "@/ui";
 
 /** Left panel scaffold: ← back, micro label, big aircenter-style title, sub line. */
 export function ContextShell({ micro, title, sub, right, children, back = true }: { micro: ReactNode; title: ReactNode; sub?: ReactNode; right?: ReactNode; children: ReactNode; back?: boolean }) {
@@ -84,7 +82,7 @@ export function AlarmMiniList({ filter, max = 4 }: { filter: (a: Alarm) => boole
         </div>
       ) : (
         <div key={a.id} className="flex items-center gap-2 rounded-xs border border-line px-2 py-1.5 text-xs">
-          <PriorityMark p={a.priority as Priority} size={13} blink={a.state === "UNACK_ACTIVE"} hollow={a.state === "UNACK_RTN"} />
+          <PriorityMark state={a.state === "UNACK_ACTIVE" ? "unack" : a.state === "UNACK_RTN" ? "rtn-unack" : "acked"} priority={a.priority as Priority} px={13} />
           <span className="min-w-0 flex-1 truncate">{a.message}</span>
           <span className="num text-ink-3">{ago(a.activeAt, simNow())}</span>
           {isUnack(a) && canAck && <Button variant="ghost" size="sm" aria-label={`Acknowledge: ${a.message}`} onClick={() => ackAlarms([a.id])}>Ack</Button>}
@@ -109,9 +107,4 @@ export function LocateButton({ d }: { d: DeviceDef }) {
   return (
     <Button icon={Crosshair} onClick={() => useView.getState().selectDevice(d.id, d.floor, d.room)} hint="Show in 3D">Locate</Button>
   );
-}
-
-/** small history sparkline for a point (last N hours). Use Sparkline from "@/ui" (`point`). */
-export function PointSpark({ id, hours = 6, w = 300, h = 46, color }: { id: string; hours?: number; w?: number; h?: number; color?: string }) {
-  return <Sparkline point={id} hours={hours} width={w} height={h} color={color} />;
 }

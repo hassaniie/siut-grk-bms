@@ -13,10 +13,9 @@ import { openIncident } from "@/data/incidents";
 import { simNow } from "@/data/live";
 import { useSession } from "@/data/session";
 import { dateTime } from "@/lib/format";
-import { Card, PageDots, PriorityMark, Seg, usePaged } from "@/ui/primitives";
 import { RailCard, useApi, WsLayout } from "../kit";
 import { OnCallView } from "./oncall";
-import { Button, cx, ListRow, PriorityMark as UiPriorityMark, Select, textClass, TextField } from "@/ui";
+import { Button, Card, cx, ListRow, PageDots, PriorityMark, PriorityMark as UiPriorityMark, SegmentedControl, Select, textClass, TextField, usePaged } from "@/ui";
 
 interface ShiftsResp { current: ShiftInfo; previous: ShiftInfo; log: ShiftEntry[]; previousLog: ShiftEntry[]; pending: Handover | null; handovers: Handover[] }
 type Which = "current" | "previous";
@@ -36,7 +35,7 @@ function Lines<T>({ items, row, empty, rem = 2.1 }: { items: T[]; row: (x: T, i:
       <div ref={pg.ref} className="min-h-0 flex-1">
         {items.length ? pg.slice.map((x, i) => <ListRow key={i} style={{ height: `${rem}rem` }}>{row(x, i)}</ListRow>) : <div className="py-1 text-xs text-ink-3">{empty}</div>}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </div>
   );
 }
@@ -54,7 +53,7 @@ function PCounts({ counts, unack }: { counts: Record<Priority, number>; unack?: 
   return (
     <span className="flex items-center gap-2.5">
       {P.map((p) => (
-        <span key={p} className="flex items-center gap-1"><PriorityMark p={p} size={12} blink={Boolean(unack?.[p])} /><span className="num text-sm">{counts[p]}</span></span>
+        <span key={p} className="flex items-center gap-1"><PriorityMark state={Boolean(unack?.[p]) ? "unack" : "acked"} priority={p} px={12} /><span className="num text-sm">{counts[p]}</span></span>
       ))}
     </span>
   );
@@ -93,7 +92,7 @@ function Report({ r, received }: { r: HandoverReport; received?: Handover }) {
           {n.water.map((w) => <span key={w.tank} className="num">{w.tank} {w.level} %{w.eta !== null ? <span className={textClass("var(--p3)")}> · low in {w.eta} min</span> : ""}</span>)}
         </div>
         <div className="micro flex-none pt-1">Clinical rooms</div>
-        <Lines items={n.clinical} empty="All within band" row={(c) => (<><PriorityMark p={2} size={11} /><span className={cx("min-w-0 flex-1 truncate", textClass("var(--p2)"))}>{c.room}</span><span className="shrink-0 text-2xs">{c.issue}</span></>)} />
+        <Lines items={n.clinical} empty="All within band" row={(c) => (<><PriorityMark priority={2} px={11} /><span className={cx("min-w-0 flex-1 truncate", textClass("var(--p2)"))}>{c.room}</span><span className="shrink-0 text-2xs">{c.issue}</span></>)} />
         <div className="flex-none text-2xs text-ink-3">Maintenance queue: {n.maintenance.items} items, {n.maintenance.withoutOrder} without a work order</div>
       </Card>
       <Card title={`Overrides · ${n.overrides.length}`} bodyClass="flex flex-col">
@@ -130,7 +129,7 @@ function Report({ r, received }: { r: HandoverReport; received?: Handover }) {
 /** the shift workspace: the handover (report, log, hand over and accept) and the on-call escalation (F5) */
 export function ShiftWorkspace() {
   const [view, setView] = useState<"handover" | "oncall">("handover");
-  const head = <Seg label="Shift view" value={view} onChange={setView} options={[{ v: "handover", label: "Handover" }, { v: "oncall", label: "On-call" }]} />;
+  const head = <SegmentedControl label="Shift view" value={view} onChange={setView} options={[{ value: "handover", label: "Handover" }, { value: "oncall", label: "On-call" }]} />;
   return view === "oncall" ? <OnCallView head={head} /> : <HandoverView head={head} />;
 }
 
@@ -153,7 +152,7 @@ function HandoverView({ head }: { head: ReactNode }) {
     <WsLayout rail={s ? <ShiftRail s={s} which={which} onChanged={reload} /> : <RailCard title="Shift log"><div className="text-xs text-ink-3">Loading…</div></RailCard>}>
       <div className="flex flex-none flex-wrap items-center gap-2">
         {head}
-        <Seg label="Which shift" value={which} onChange={setWhich} options={[{ v: "current", label: s ? `This shift · ${s.current.label}` : "This shift" }, { v: "previous", label: s ? `Previous · ${s.previous.label}` : "Previous shift" }]} />
+        <SegmentedControl label="Which shift" value={which} onChange={setWhich} options={[{ value: "current", label: s ? `This shift · ${s.current.label}` : "This shift" }, { value: "previous", label: s ? `Previous · ${s.previous.label}` : "Previous shift" }]} />
         {shown && <span className="num text-xs text-ink-3">{span(shown)}{r ? ` · report built ${hm(r.generatedAt)}` : ""}</span>}
         {s?.pending && <span className="chip tone-accent">HANDOVER WAITING · {s.pending.shift.label.toUpperCase()}</span>}
         <span className="flex-1" />
@@ -231,7 +230,7 @@ function ShiftRail({ s, which, onChanged }: { s: ShiftsResp; which: Which; onCha
           </div>
         )) : <div className="text-xs text-ink-3">Nothing written yet. Note what the next shift should know: calls made, contractors on site, equipment out of service.</div>}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
       {which === "current" && (
         <form className="flex flex-none flex-col gap-1.5 border-t border-line pt-2" onSubmit={add}>
           <TextField label="Shift log entry" hideLabel size="md" value={text} maxLength={500} disabled={!canAck || busy} placeholder={canAck ? "Write an entry for the next shift…" : "Your role cannot write here"} onChange={setText} />

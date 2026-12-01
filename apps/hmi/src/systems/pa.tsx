@@ -11,12 +11,10 @@ import { simNow, useLive } from "@/data/live";
 import { tags, useBool, useStr, useTagVersion } from "@/data/tags";
 import { ago, clock, fmt } from "@/lib/format";
 import { useView } from "@/state/view";
-import { Card, Empty, PageDots, Seg, Stat, usePaged } from "@/ui/primitives";
-import { PointSlider, PointToggle } from "./controls";
-import { EventsPaged, Kv, Led, openWs, RailCard, StateChip, toneOf, useApi, WsLaunch, WsLayout } from "./kit";
+import { EventsPaged, openWs, RailCard, toneOf, useApi, WsLaunch, WsLayout } from "./kit";
 import { RoomOverview } from "./overview";
 import { AlarmMiniList, ContextShell, DeviceHeaderSub, roomSub, Section } from "./shared";
-import { Button, cx, ListRow, textClass, Tile, toneOfColor } from "@/ui";
+import { Button, Card, cx, EmptyState, Kv, Led, ListRow, PageDots, SegmentedControl, Slider, Stat, StateChip, Switch, textClass, Tile, toneOfColor, usePaged } from "@/ui";
 
 const SYS = "GF.SEC.PA.SYS";
 const zonesOf = (reg: Registry | null) => (reg?.devicesBySystem.get("pa") ?? []).filter((d) => d.kind === "pa-zone");
@@ -50,9 +48,9 @@ function SystemCard() {
           <div className={cx("num truncate text-lg font-medium tracking-wide", msg ? "text-accent-text" : undefined)}>{msg ? "ON AIR" : "IDLE"}</div>
           <div className="truncate text-2xs text-ink-3">{msg || "No announcement in progress"}</div>
         </div>
-        <div className="flex flex-col items-end gap-1"><StateChip s={status} />{src !== "none" && <span className="micro">{src}</span>}</div>
+        <div className="flex flex-col items-end gap-1"><StateChip state={status} />{src !== "none" && <span className="micro">{src}</span>}</div>
       </div>
-      <div className="mt-2 flex items-center gap-2"><span className="micro w-16 shrink-0">Master</span><div className="min-w-0 flex-1"><PointSlider id={`${SYS}.volume`} /></div></div>
+      <div className="mt-2 flex items-center gap-2"><span className="micro w-16 shrink-0">Master</span><div className="min-w-0 flex-1"><Slider unit="%" point={`${SYS}.volume`} /></div></div>
     </Card>
   );
 }
@@ -73,12 +71,12 @@ function ZonesCard({ className }: { className?: string }) {
               <span className="w-12 shrink-0 font-semibold">{d.tag.replace("PA-", "")}</span>
               <span className="min-w-0 flex-1"><span className="block truncate">{zoneLabel(d).split("—")[1]?.trim() ?? zoneLabel(d)}</span><span className="block truncate text-2xs text-ink-3">{tags.str(`${d.id}.now`) || `${fmt(tags.num(`${d.id}.volume`), 0)} % volume`}</span></span>
               {muted && <VolumeX className="text-ink-3 ic" />}
-              {st !== "idle" && <StateChip s={st} />}
+              {st !== "idle" && <StateChip state={st} />}
             </ListRow>
           );
         })}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </Card>
   );
 }
@@ -116,7 +114,7 @@ function LogRows({ rows, rowRem = 2.3 }: { rows: Broadcast[]; rowRem?: number })
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div ref={pg.ref} className="min-h-0 flex-1">
-        {!rows.length ? <Empty>No broadcasts yet</Empty> : pg.slice.map((b, i) => (
+        {!rows.length ? <EmptyState variant="text">No broadcasts yet</EmptyState> : pg.slice.map((b, i) => (
           <div key={`${b.t}-${i}`} className="flex items-center gap-2 border-b border-line text-2xs" style={{ height: `${rowRem}rem` }}>
             <span className="num w-11 shrink-0 text-ink-3">{clock(b.t, false)}</span>
             <span className="min-w-0 flex-1"><span className={cx("block truncate", b.kind === "alert" && "text-p2-text")}>{b.title}</span><span className="block truncate text-2xs text-ink-3">{b.zones.map((z) => z.replace("PA-", "")).join(" ")} · {b.by}</span></span>
@@ -124,7 +122,7 @@ function LogRows({ rows, rowRem = 2.3 }: { rows: Broadcast[]; rowRem?: number })
           </div>
         ))}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </div>
   );
 }
@@ -149,7 +147,7 @@ export function PaHome() {
           <div key={d.id} className="flex items-center gap-2 border-b border-line py-1 text-xs">
             <span className="w-12 font-semibold">{d.tag.replace("PA-", "")}</span>
             <span className="min-w-0 flex-1 truncate">{tags.str(`${d.id}.now`)}</span>
-            <StateChip s={tags.str(`${d.id}.state`)} />
+            <StateChip state={tags.str(`${d.id}.state`)} />
           </div>
         )) : <div className="text-xs text-ink-3">All zones idle</div>}
         {active.length > 0 && <Button icon={Square} className="mt-1.5 w-full" onClick={() => paStop(active.map((d) => d.tag))}>Stop all broadcasts</Button>}
@@ -171,10 +169,10 @@ function ZoneControl({ d }: { d: DeviceDef }) {
           <div className={cx("num truncate text-lg font-medium", textClass(toneOf(st)))}>{st === "idle" ? "IDLE" : now || st.toUpperCase()}</div>
           <div className="text-2xs text-ink-3">{(d.meta as { amp?: string; watts?: number })?.amp} · {(d.meta as { watts?: number })?.watts} W amplifier</div>
         </div>
-        <StateChip s={st} />
+        <StateChip state={st} />
       </div>
-      <div className="flex flex-none items-center gap-2"><Volume2 className="text-ink-3 ic" /><div className="min-w-0 flex-1"><PointSlider id={`${d.id}.volume`} /></div></div>
-      <div className="flex flex-none items-center justify-between text-xs"><span className="text-ink-3">Mute zone</span><PointToggle id={`${d.id}.mute`} /></div>
+      <div className="flex flex-none items-center gap-2"><Volume2 className="text-ink-3 ic" /><div className="min-w-0 flex-1"><Slider unit="%" point={`${d.id}.volume`} /></div></div>
+      <div className="flex flex-none items-center justify-between text-xs"><span className="text-ink-3">Mute zone</span><Switch point={`${d.id}.mute`} /></div>
       <div className="flex flex-none gap-1.5">
         <Button variant="primary" className="flex-1" disabled={!canOp} onClick={() => openConsole([d.tag])} reason="Your role cannot operate the plant">Page this zone</Button>
         {ACTIVE.has(st) && <Button icon={Square} disabled={!canOp} onClick={() => paStop([d.tag])} reason="Your role cannot operate the plant">Stop</Button>}
@@ -219,15 +217,15 @@ export function PaDevice({ d }: { d: DeviceDef }) {
     const fault = tags.bool(`${d.id}.fault`);
     return (
       <ContextShell micro={`Ceiling speaker · ${(d.meta as { watts?: number })?.watts ?? 6} W`} title={d.tag} sub={<DeviceHeaderSub d={d} />}>
-        <Led on={fault} color="var(--p4)" label={fault ? "Line fault (open circuit)" : "Line OK"} size={14} />
+        <Led on={fault} color="var(--p4)" label={fault ? "Line fault (open circuit)" : "Line OK"} px={14} />
         <Section title="Alarms"><AlarmMiniList filter={(a) => a.device === d.id} max={2} /></Section>
       </ContextShell>
     );
   }
   return (
-    <ContextShell micro="PA system controller" title={d.tag} sub={<DeviceHeaderSub d={d} />} right={<StateChip s={tags.str(`${d.id}.status`)} />}>
+    <ContextShell micro="PA system controller" title={d.tag} sub={<DeviceHeaderSub d={d} />} right={<StateChip state={tags.str(`${d.id}.status`)} />}>
       <Section title="System"><Kv label="Active source">{tags.str(`${d.id}.source`)}</Kv><Kv label="Now playing">{tags.str(`${d.id}.message`) || "—"}</Kv><Kv label="IP address">{(d.meta as { ip?: string })?.ip}</Kv></Section>
-      <Section title="Master volume"><PointSlider id={`${d.id}.volume`} /></Section>
+      <Section title="Master volume"><Slider unit="%" point={`${d.id}.volume`} /></Section>
     </ContextShell>
   );
 }
@@ -335,7 +333,7 @@ export function PaConsoleWorkspace() {
               const c = toneOf(st);
               return (
                 <Tile key={d.id} onClick={() => toggle(d.tag)} checked={on} tone={toneOfColor(c) as "p1" | "p2" | "p3" | "p4" | "fault" | undefined} tint className="flex min-h-0 min-w-0 flex-col justify-between overflow-hidden">
-                  <div className="flex items-center justify-between gap-1"><span className="big num text-display-sm">{d.tag.replace("PA-", "")}</span>{st !== "idle" && <StateChip s={st} />}</div>
+                  <div className="flex items-center justify-between gap-1"><span className="big num text-display-sm">{d.tag.replace("PA-", "")}</span>{st !== "idle" && <StateChip state={st} />}</div>
                   <div className="line-clamp-2 text-2xs leading-tight text-ink-2">{zoneLabel(d).split("—")[1]?.trim() ?? zoneLabel(d)}</div>
                   <div className="num flex items-center gap-1 text-2xs text-ink-3">{tags.bool(`${d.id}.mute`) ? <VolumeX className="ic ic-xs" /> : <Volume2 className="ic ic-xs" />}{fmt(tags.num(`${d.id}.volume`), 0)}%</div>
                 </Tile>
@@ -354,7 +352,7 @@ export function PaConsoleWorkspace() {
               </ListRow>
             ))}
           </div>
-          <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+          <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
         </div>
       </div>
       {/* broadcast bar */}
@@ -365,7 +363,7 @@ export function PaConsoleWorkspace() {
           <div className="line-clamp-2 text-2xs text-ink-3">“{msg.text.replace("{zone}", "the selected area")}”</div>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="micro">Repeat</span>
-            <Seg label="Repeat" value={repeat} onChange={setRepeat} options={["1", "2", "3", "4"].map((v) => ({ v, label: `×${v}` }))} />
+            <SegmentedControl label="Repeat" value={repeat} onChange={setRepeat} options={["1", "2", "3", "4"].map((v) => ({ value: v, label: `×${v}` }))} />
             <Button variant="primary" className="min-w-40" disabled={!canOp || !sel.length || live} onClick={() => paBroadcast(sel, msg, Number(repeat))} reason={!canOp ? "Your role cannot operate the plant" : undefined}>Broadcast</Button>
             <Button icon={Square} disabled={!canOp || !sel.length} onClick={() => paStop(sel)} reason={!canOp ? "Your role cannot operate the plant" : undefined}>Stop</Button>
           </div>

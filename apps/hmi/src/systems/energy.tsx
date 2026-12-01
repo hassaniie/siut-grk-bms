@@ -11,14 +11,12 @@ import { tags, useStr, useTagVersion } from "@/data/tags";
 import { dateTime, fmt } from "@/lib/format";
 import { useView } from "@/state/view";
 import { chartTheme, EChart } from "@/ui/EChart";
-import { Bar, Card, Empty, Gauge, PageDots, rootPx, Seg, Stat, usePaged, useSize } from "@/ui/primitives";
-import { PointSeg, usePoint, useWritable } from "./controls";
 import { RunSteps } from "./fire";
 import { DiagramFrame, DText } from "./diagram";
-import { AnalogBar, FillSpark, Kv, Led, openWs, RailCard, StateChip, useApi, useTick, WsLaunch, WsLayout } from "./kit";
+import { openWs, RailCard, useApi, useTick, WsLaunch, WsLayout } from "./kit";
 import { roomSubDb } from "@/scene/overlay";
 import { AlarmMiniList, ContextShell, DeviceHeaderSub, LocateButton, roomSub, Section } from "./shared";
-import { Button, cx, ListRow, StateChip as UiStateChip, textClass, Tile, Tooltip } from "@/ui";
+import { AnalogBar, Bar, Button, Card, cx, EmptyState, Gauge, Kv, Led, ListRow, PageDots, rootPx, SegmentedControl, Sparkline, Stat, StateChip, StateChip as UiStateChip, textClass, Tile, Tooltip, usePaged, usePoint, useSize, useWritable } from "@/ui";
 
 // ---------------------------------------------------------------- ids & helpers
 const ID = {
@@ -107,11 +105,11 @@ function MeterBlock({ id, spark = true }: { id: string; spark?: boolean }) {
         </div>
         <div className="w-28 text-right">
           <div className={cx("num text-xs", load >= 100 ? "text-p1-text" : load >= 90 ? "text-p2-text" : undefined)}>{fmt(load, 0)} % load</div>
-          <Bar value={load} max={120} warn={90} alarm={100} />
+          <Bar height={6} value={load} max={120} warn={90} alarm={100} />
         </div>
       </div>
       <div className="flex-none"><PhaseTable id={id} /></div>
-      {spark && <Section title="Power · 6 h"><FillSpark id={`${id}.kw`} hours={6} h={36} /></Section>}
+      {spark && <Section title="Power · 6 h"><Sparkline point={`${id}.kw`} hours={6} height={36} /></Section>}
       <Section title="Meter">
         <Kv label="Reactive · PF">{fmt(n(id, "kvar"), 1)} kVAr · {fmt(n(id, "pf"), 3)}</Kv>
         <Kv label="V (L-L) · Hz">{fmt(n(id, "vll"), 0)} V · {fmt(n(id, "hz"), 2)} Hz</Kv>
@@ -128,7 +126,7 @@ function MeterFace({ d }: { d: DeviceDef }) {
   return (
     <ContextShell micro={sub ? `Sub-board · ${sub.rating} A · ${sub.desc}` : `Energy meter · Modbus RTU`} title={sub?.label ?? d.tag} sub={<DeviceHeaderSub d={d} />} right={<LocateButton d={d} />}>
       <MeterBlock id={d.id} />
-      {sub && <Section title={`Incoming breaker · ${sub.label}`}><div className="mb-1.5 flex items-center justify-between text-xs"><span className="text-ink-3">State</span><StateChip s={s(`${d.id}CB`, "state")} /></div><BreakerControls id={`${d.id}CB`} /></Section>}
+      {sub && <Section title={`Incoming breaker · ${sub.label}`}><div className="mb-1.5 flex items-center justify-between text-xs"><span className="text-ink-3">State</span><StateChip state={s(`${d.id}CB`, "state")} /></div><BreakerControls id={`${d.id}CB`} /></Section>}
     </ContextShell>
   );
 }
@@ -140,11 +138,11 @@ function BreakerFace({ d }: { d: DeviceDef }) {
   const meter = meterOf(d.id);
   const rating = Number((d.meta as { rating?: number })?.rating ?? node?.rating ?? 0);
   return (
-    <ContextShell micro={`${d.kind.toUpperCase()} · ${rating} A${node?.sub ? ` · ${node.sub}` : ""}`} title={node?.label ?? d.tag} sub={<DeviceHeaderSub d={d} />} right={<StateChip s={st} className="h-[max(24px,1.75rem)] px-2.5 text-xs" />}>
+    <ContextShell micro={`${d.kind.toUpperCase()} · ${rating} A${node?.sub ? ` · ${node.sub}` : ""}`} title={node?.label ?? d.tag} sub={<DeviceHeaderSub d={d} />} right={<StateChip state={st} className="h-[max(24px,1.75rem)] px-2.5 text-xs" />}>
       <Section title="Operate (select-before-operate)">
         <BreakerControls id={d.id} />
         {(d.id === ID.acbI1 || d.id === ID.acbI2) && (
-          <div className="mt-2 flex items-center justify-between text-xs"><span className="text-ink-3">Transfer control</span><PointSeg id={`${d.id}.mode`} /></div>
+          <div className="mt-2 flex items-center justify-between text-xs"><span className="text-ink-3">Transfer control</span><SegmentedControl point={`${d.id}.mode`} /></div>
         )}
         {(d.id === ID.acbI1 || d.id === ID.acbI2) && <div className="mt-1.5 text-2xs text-ink-3">ACB-I1 and ACB-I2 are electrically interlocked — only one incomer can be closed.</div>}
       </Section>
@@ -166,10 +164,10 @@ function GensetPanel({ id, compact }: { id: string; compact?: boolean }) {
       {/* one line where it fits: in a narrow panel the two labels go to screen readers only, and a row that still
           doesn't fit wraps, so the priority control is never clipped */}
       <div className="@container flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <StateChip s={st} className="h-[max(24px,1.75rem)] px-2.5 text-xs" />
+        <StateChip state={st} className="h-[max(24px,1.75rem)] px-2.5 text-xs" />
         <Led on={tags.bool(`${id}.sync`)} label={<span className="@max-sm:sr-only">Synchronised</span>} />
         <div className="flex-1" />
-        <span className="flex items-center gap-2"><span className="micro @max-sm:sr-only">Priority</span><PointSeg id={`${id}.priority`} /></span>
+        <span className="flex items-center gap-2"><span className="micro @max-sm:sr-only">Priority</span><SegmentedControl point={`${id}.priority`} /></span>
       </div>
       <GenControls id={id} />
       <div ref={gauges} className="flex items-start justify-around">
@@ -179,7 +177,7 @@ function GensetPanel({ id, compact }: { id: string; compact?: boolean }) {
       </div>
       <div>
         <div className="flex justify-between text-xs"><span className="text-ink-3">Fuel ({GENSET_FUEL.tankL} L tank)</span><span className="num">{fmt(n(id, "fuelL"), 0)} L · {fmt(n(id, "fuel"), 0)} %</span></div>
-        <Bar value={n(id, "fuel")} max={100} color="var(--ink-2)" height={8} />
+        <Bar value={n(id, "fuel")} max={100} height={8} />
         {(() => {
           // F8: hours of running left, at its own load when running, at its share of the building if WAPDA failed now
           const running = ["running", "on-load", "cooldown"].includes(st);
@@ -227,7 +225,7 @@ export function EnergyDevice({ d }: { d: DeviceDef }) {
       return (
         <SimpleFace d={d} micro="Transformer · 1000 kVA · 11/0.4 kV · ONAN">
           <AnalogBar value={n(id, "load")} max={120} pre={90} alm={100} unit="% load" decimals={1} />
-          <Section title="Loading · 6 h"><FillSpark id={`${id}.load`} hours={6} h={36} /></Section>
+          <Section title="Loading · 6 h"><Sparkline point={`${id}.load`} hours={6} height={36} /></Section>
           <Section title="Transformer"><Kv label="Apparent power">{fmt(n(id, "kva"), 0)} kVA</Kv><Kv label="Oil temperature">{fmt(n(id, "oilT"), 1)} °C</Kv><Kv label="Winding temperature">{fmt(n(id, "windT"), 1)} °C</Kv></Section>
         </SimpleFace>
       );
@@ -236,22 +234,22 @@ export function EnergyDevice({ d }: { d: DeviceDef }) {
         <SimpleFace d={d} micro="WAPDA 11 kV incoming">
           <div className="flex items-center gap-3"><UiStateChip state={s(id, "status")} size="lg" /><span className="big num text-display">{fmt(n(id, "kv"), 2)}<span className="text-sm text-ink-3"> kV</span></span></div>
           <Section title="Supply"><Kv label="Frequency">{fmt(n(id, "hz"), 2)} Hz</Kv><Kv label="Contract demand">{CONTRACT_DEMAND_KW} kW</Kv></Section>
-          <Section title="Voltage · 24 h"><FillSpark id={`${id}.kv`} hours={24} h={36} /></Section>
+          <Section title="Voltage · 24 h"><Sparkline point={`${id}.kv`} hours={24} height={36} /></Section>
         </SimpleFace>
       );
     case "busbar":
       return (
         <SimpleFace d={d} micro={NODE[id]?.sub ?? "Busbar"}>
-          <Led on={tags.bool(`${id}.live`)} label={tags.bool(`${id}.live`) ? "Energised" : "Dead"} size={14} />
+          <Led on={tags.bool(`${id}.live`)} label={tags.bool(`${id}.live`) ? "Energised" : "Dead"} px={14} />
           <Section title="Bus"><Kv label="Voltage (L-L)">{fmt(n(id, "v"), 0)} V</Kv><Kv label="Frequency">{fmt(n(id, "hz"), 2)} Hz</Kv></Section>
-          <Section title="Voltage · 6 h"><FillSpark id={`${id}.v`} hours={6} h={36} /></Section>
+          <Section title="Voltage · 6 h"><Sparkline point={`${id}.v`} hours={6} height={36} /></Section>
         </SimpleFace>
       );
     case "inverter":
       return (
         <SimpleFace d={d} micro="Solar inverter · SolaX 60 kW">
-          <div className="flex items-center justify-between"><span className="big num text-display-lg">{fmt(n(id, "kw"), 1)}<span className="text-base text-ink-3"> kW</span></span><StateChip s={s(id, "status")} /></div>
-          <Section title="Output · 24 h"><FillSpark id={`${id}.kw`} hours={24} h={36} /></Section>
+          <div className="flex items-center justify-between"><span className="big num text-display-lg">{fmt(n(id, "kw"), 1)}<span className="text-base text-ink-3"> kW</span></span><StateChip state={s(id, "status")} /></div>
+          <Section title="Output · 24 h"><Sparkline point={`${id}.kw`} hours={24} height={36} /></Section>
           <Section title="Inverter"><Kv label="Today">{fmt(n(id, "kwhDay"), 1)} kWh</Kv><Kv label="This month">{fmt(n(id, "kwhMonth"), 0)} kWh</Kv><Kv label="Lifetime">{fmt(n(id, "kwhTotal"), 2)} MWh</Kv><Kv label="DC voltage">{fmt(n(id, "dcV"), 0)} V</Kv><Kv label="Grid · temperature">{s(id, "grid")} · {fmt(n(id, "temp"), 0)} °C</Kv></Section>
         </SimpleFace>
       );
@@ -260,13 +258,13 @@ export function EnergyDevice({ d }: { d: DeviceDef }) {
         <SimpleFace d={d} micro="Power-factor improvement · 10 × 50 kVAr">
           <div className="flex gap-1">{Array.from({ length: 10 }, (_, i) => <span key={i} className={cx("h-6 flex-1 rounded-xs border border-line-2", i < n(id, "steps") && "bg-ink")} />)}</div>
           <Section title="Bank"><Kv label="Steps in">{n(id, "steps")} / 10</Kv><Kv label="Compensation">{fmt(n(id, "kvar"), 0)} kVAr</Kv><Kv label="Main incomer PF">{fmt(n(ID.emI1, "pf") || n(ID.emI2, "pf"), 3)}</Kv></Section>
-          <div className="flex items-center justify-between text-xs"><span className="text-ink-3">Control</span><PointSeg id={`${id}.mode`} /></div>
+          <div className="flex items-center justify-between text-xs"><span className="text-ink-3">Control</span><SegmentedControl point={`${id}.mode`} /></div>
         </SimpleFace>
       );
     case "ups":
       return (
         <SimpleFace d={d} micro="UPS · 15 kVA · critical loads">
-          <StateChip s={s(id, "status")} className="h-[max(24px,1.75rem)] px-2.5 text-xs" />
+          <StateChip state={s(id, "status")} className="h-[max(24px,1.75rem)] px-2.5 text-xs" />
           <Section title="UPS"><Kv label="Load">{fmt(n(id, "load"), 0)} %</Kv><Kv label="Battery">{fmt(n(id, "batt"), 0)} %</Kv><Kv label="Runtime">{fmt(n(id, "runtime"), 0)} min</Kv></Section>
         </SimpleFace>
       );
@@ -304,7 +302,7 @@ function SourcesCard() {
     <ListRow key={id} onClick={() => select(reg, id)}>
       <span className="w-[max(4.6rem,66px)] shrink-0 font-semibold">{label}</span>
       <span className="num min-w-0 flex-1 truncate text-ink-2">{value}</span>
-      {state && <StateChip s={state} />}
+      {state && <StateChip state={state} />}
     </ListRow>
   );
   return (
@@ -332,7 +330,7 @@ function FeedersCard({ className }: { className?: string }) {
           return (
             <ListRow key={f.id} className="h-10" onClick={() => select(reg, f.id)}>
               <span className="min-w-0 flex-1"><span className="block truncate font-medium">{f.label}</span><span className="block truncate text-2xs text-ink-3">{f.sub}</span></span>
-              {st !== "closed" ? <StateChip s={st} /> : (
+              {st !== "closed" ? <StateChip state={st} /> : (
                 <span className="w-24 shrink-0">
                   <span className="num flex justify-between text-2xs"><span>{fmt(n(m, "kw"), 1)} kW</span><span className={load >= 100 ? "text-p1-text" : load >= 90 ? "text-p2-text" : "text-ink-3"}>{fmt(load, 0)}%</span></span>
                   <Bar value={load} max={120} warn={90} alarm={100} height={4} />
@@ -342,7 +340,7 @@ function FeedersCard({ className }: { className?: string }) {
           );
         })}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </Card>
   );
 }
@@ -398,12 +396,12 @@ export function EnergyHome() {
               <ListRow key={b.id} onClick={() => select(reg, b.id)}>
                 <span className="w-26 shrink-0 truncate font-medium">{b.label}</span>
                 <span className="min-w-0 flex-1 truncate text-2xs text-ink-3">{b.desc}</span>
-                {st !== "closed" ? <StateChip s={st} /> : <span className="num w-[max(5.2rem,80px)] shrink-0 whitespace-nowrap text-right">{fmt(n(b.id, "kw"), 1)} kW <span className={load >= 90 ? "text-p2-text" : "text-ink-3"}>{fmt(load, 0)}%</span></span>}
+                {st !== "closed" ? <StateChip state={st} /> : <span className="num w-[max(5.2rem,80px)] shrink-0 whitespace-nowrap text-right">{fmt(n(b.id, "kw"), 1)} kW <span className={load >= 90 ? "text-p2-text" : "text-ink-3"}>{fmt(load, 0)}%</span></span>}
               </ListRow>
             );
           })}
         </div>
-        <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+        <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
       </Section>
     </ContextShell>
   );
@@ -629,12 +627,12 @@ function SldInspector({ id }: { id: string }) {
   useTagVersion(700);
   const d = reg?.deviceById.get(id);
   const node = NODE[id];
-  if (!d) return <RailCard title="Inspector"><Empty>Select an element</Empty></RailCard>;
+  if (!d) return <RailCard title="Inspector"><EmptyState variant="text">Select an element</EmptyState></RailCard>;
   const isBreaker = ["acb", "mccb", "vcb"].includes(d.kind);
   const meter = meterOf(id);
   const subs = SUB_DBS.filter((x) => x.feeder === id);
   return (
-    <RailCard title={d.kind.toUpperCase()} right={isBreaker ? <StateChip s={s(id, "state")} /> : d.kind === "genset" ? <StateChip s={s(id, "status")} /> : undefined}>
+    <RailCard title={d.kind.toUpperCase()} right={isBreaker ? <StateChip state={s(id, "state")} /> : d.kind === "genset" ? <StateChip state={s(id, "status")} /> : undefined}>
       <div className="big text-display-sm">{node?.label ?? d.tag}</div>
       <div className="text-2xs text-ink-3">{node?.sub}</div>
       {isBreaker && <BreakerControls id={id} />}
@@ -730,7 +728,7 @@ function OutageCard() {
   const dur = (o: Outage) => (o.end ? Math.round((o.end - o.start) / 60_000) : Math.round((simNow() - o.start) / 60_000));
   const cur = data?.current;
   return (
-    <Card title="WAPDA outages" right={<span className="micro">target ≤ {target} s</span>} fit className="flex-none">
+    <Card title="WAPDA outages" actions={<span className="micro">target ≤ {target} s</span>} fit className="flex-none">
       {cur && (
         <div className="text-xs font-medium text-p2-text">
           Outage now · {cur.transferS !== undefined ? `on generator after ${cur.transferS} s` : "transferring…"} · {dur(cur)} min
@@ -875,12 +873,12 @@ export function EnergyConsumptionWorkspace() {
     }>
       <div className="flex flex-none items-center justify-between">
         <span className="micro">Energy by source · {rangeLabel}</span>
-        <Seg label="Energy period" value={range} onChange={setRange} options={[{ v: "day", label: "Today" }, { v: "month", label: "30 days" }, { v: "year", label: "12 months" }]} />
+        <SegmentedControl label="Energy period" value={range} onChange={setRange} options={[{ value: "day", label: "Today" }, { value: "month", label: "30 days" }, { value: "year", label: "12 months" }]} />
       </div>
-      <div className="panel min-h-0 grow-13 basis-0 p-2">{src.loading && !src.data ? <Empty>Loading…</Empty> : <EChart option={mainOpt} />}</div>
+      <div className="panel min-h-0 grow-13 basis-0 p-2">{src.loading && !src.data ? <EmptyState variant="text">Loading…</EmptyState> : <EChart option={mainOpt} />}</div>
       <div className="panel flex min-h-0 grow-10 basis-0 flex-col p-2">
         <div className="micro flex-none px-1">Consumption by feeder · {range === "day" ? "today" : range === "month" ? "30 days" : "12 months"} (kWh)</div>
-        <div className="min-h-0 flex-1">{fdr.loading && !fdr.data ? <Empty>Loading…</Empty> : <EChart option={feederOpt} />}</div>
+        <div className="min-h-0 flex-1">{fdr.loading && !fdr.data ? <EmptyState variant="text">Loading…</EmptyState> : <EChart option={feederOpt} />}</div>
       </div>
     </WsLayout>
   );

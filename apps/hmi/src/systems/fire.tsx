@@ -12,10 +12,9 @@ import { CommandNotice } from "@/shell/Feedback";
 import { tags, useBool, useNum, useStr, useTag, useTagVersion } from "@/data/tags";
 import { clock, dateTime, fmt } from "@/lib/format";
 import { useView } from "@/state/view";
-import { Card, Empty, PageDots, Stat, usePaged } from "@/ui/primitives";
-import { AlarmCard, AnalogBar, EventsPaged, FillSpark, FilterChips, Kv, Led, openWs, PagedTable, RailCard, StateChip, StepDots, toneOf, WsLaunch, WsLayout, type Col } from "./kit";
+import { AlarmCard, EventsPaged, openWs, RailCard, StepDots, toneOf, WsLaunch, WsLayout } from "./kit";
 import { AlarmMiniList, ContextShell, DeviceHeaderSub, LocateButton, roomSub, Section } from "./shared";
-import { Button, cx, ListRow, StateChip as UiStateChip, textClass, Tile, toneOfColor, Tooltip } from "@/ui";
+import { AnalogBar, Button, Card, type Column, cx, DataTable, EmptyState, FilterChips, Kv, Led, ListRow, PageDots, Sparkline, Stat, StateChip, StateChip as UiStateChip, textClass, Tile, toneOfColor, Tooltip, usePaged } from "@/ui";
 
 const FACP = "GF.SEC.FA.FACP";
 const fp = (k: string) => `${FACP}.${k}`;
@@ -180,7 +179,7 @@ function ZoneGrid({ compact, selected, onSelect }: { compact?: boolean; selected
           <Tile key={z.id} onClick={pick} tone={tone} tint selected={sel} className="@container flex min-h-0 min-w-0 flex-col justify-between gap-1 overflow-hidden">
             <div className="flex items-start justify-between gap-1">
               <span className="big num text-display-sm">{z.id}</span>
-              <StateChip s={st.state} blink={st.state === "alarm"} />
+              <StateChip state={st.state} blink={st.state === "alarm"} />
             </div>
             <div className="truncate text-xs text-ink-2">{shortZone(z.name)}</div>
             <div className="grid grid-cols-4 gap-1 border-t border-line pt-1.5 text-center">
@@ -267,7 +266,7 @@ export function FireHome() {
             <span className="w-[max(3.5rem,52px)] shrink-0 whitespace-nowrap font-medium">{c.tag}</span>
             <span className="num min-w-0 flex-1 truncate text-ink-3">{tags.str(`${c.id}.ip`)} · {(meta(c).zones ?? []).join(" ")}</span>
             <span className="num text-ink-3">{tags.num(`${c.id}.devices`)}</span>
-            <StateChip s={tags.str(`${c.id}.status`)} />
+            <StateChip state={tags.str(`${c.id}.status`)} />
           </ListRow>
         ))}
       </Section>
@@ -283,9 +282,9 @@ function DeviceRows({ devs }: { devs: DeviceDef[] }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div ref={pg.ref} className="min-h-0 flex-1">
-        {!devs.length ? <Empty>No fire devices</Empty> : pg.slice.map((d) => <DeviceRow key={d.id} d={d} />)}
+        {!devs.length ? <EmptyState variant="text">No fire devices</EmptyState> : pg.slice.map((d) => <DeviceRow key={d.id} d={d} />)}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </div>
   );
 }
@@ -298,7 +297,7 @@ function DeviceRow({ d }: { d: DeviceDef }) {
       <span className="w-21 shrink-0 truncate whitespace-nowrap font-medium">{d.tag}</span>
       <span className="min-w-0 flex-1 truncate text-ink-3">{SHORT_KIND[d.kind]} · {ROOMS.get(d.room ?? "")?.room.name ?? ""}</span>
       {th && <span className="num w-9 shrink-0 text-right text-ink-2">{typeof v === "number" ? v.toFixed(th.decimals === 2 ? 2 : 0) : "--"}</span>}
-      <StateChip s={st} />
+      <StateChip state={st} />
     </ListRow>
   );
 }
@@ -325,7 +324,7 @@ export function FireZone({ zone }: { zone: string }) {
   const st = zoneStats(field, zone);
   const devs = field.filter((d) => d.zone === zone).sort((a, b) => SEVERITY[fireState(a)] - SEVERITY[fireState(b)] || a.tag.localeCompare(b.tag));
   return (
-    <ContextShell micro={`Detection zone · ${z?.floor ?? ""}`} title={zone} sub={z?.name} right={<StateChip s={st.state} blink={st.state === "alarm"} />}>
+    <ContextShell micro={`Detection zone · ${z?.floor ?? ""}`} title={zone} sub={z?.name} right={<StateChip state={st.state} blink={st.state === "alarm"} />}>
       <div className="grid flex-none grid-cols-4 gap-2">
         <Stat label="Alarm"><span className={st.alarm ? "text-p1-text" : undefined}>{st.alarm}</span></Stat>
         <Stat label="Pre-alarm"><span className={st.pre ? "text-p2-text" : undefined}>{st.pre}</span></Stat>
@@ -372,7 +371,7 @@ function DetectorFace({ d }: { d: DeviceDef }) {
     <ContextShell micro={`${FIRE_KIND[d.kind]} · zone ${d.zone}`} title={d.tag} sub={<DeviceHeaderSub d={d} />} right={<LocateButton d={d} />}>
       <div className="flex flex-none items-center gap-2"><UiStateChip state={st} size="lg" blink={st === "alarm"} /><span className="text-xs text-ink-3">{st === "normal" ? "Quiescent" : st === "prealarm" ? "Rising — investigate" : st === "alarm" ? "Latched until panel reset" : st === "fault" ? "Device fault — service required" : "Isolated from the panel"}</span></div>
       {th && <div className="flex-none"><AnalogBar value={typeof v === "number" ? v : NaN} max={th.max} pre={th.pre} alm={th.alm} unit={th.unit} decimals={th.decimals} /></div>}
-      {th && <Section title="Analog value · last 6 h"><FillSpark id={`${d.id}.value`} hours={6} h={44} /></Section>}
+      {th && <Section title="Analog value · last 6 h"><Sparkline point={`${d.id}.value`} hours={6} height={44} /></Section>}
       <Section title="Commands"><DetectorCommands d={d} /></Section>
       <Section title="Alarms"><AlarmMiniList filter={(a) => a.device === d.id} max={2} /></Section>
       <Section title="Addressing">
@@ -389,8 +388,8 @@ function SounderFace({ d }: { d: DeviceDef }) {
   return (
     <ContextShell micro={`Sounder / flasher · zone ${d.zone}`} title={d.tag} sub={<DeviceHeaderSub d={d} />} right={<LocateButton d={d} />}>
       <div className="flex flex-none gap-4">
-        <Led on={on} color="var(--p1)" label={on ? "Sounding" : "Quiet"} blink size={14} />
-        <Led on={fault} color="var(--p3)" label={fault ? "Circuit fault" : "Circuit OK"} size={14} />
+        <Led on={on} color="var(--p1)" label={on ? "Sounding" : "Quiet"} blink px={14} />
+        <Led on={fault} color="var(--p3)" label={fault ? "Circuit fault" : "Circuit OK"} px={14} />
       </div>
       <div className="text-xs text-ink-3">Sounders follow the panel: they operate on any fire alarm and stop when silenced.</div>
       <Section title="Alarms"><AlarmMiniList filter={(a) => a.device === d.id} max={2} /></Section>
@@ -422,7 +421,7 @@ function ControllerFace({ d }: { d: DeviceDef }) {
   const reg = useLive((s) => s.registry);
   const devs = (reg ? fireField(reg) : []).filter((x) => meta(x).controller === d.id).sort((a, b) => SEVERITY[fireState(a)] - SEVERITY[fireState(b)]);
   return (
-    <ContextShell micro="Loop controller" title={d.tag} sub={<DeviceHeaderSub d={d} />} right={<StateChip s={tags.str(`${d.id}.status`)} />}>
+    <ContextShell micro="Loop controller" title={d.tag} sub={<DeviceHeaderSub d={d} />} right={<StateChip state={tags.str(`${d.id}.status`)} />}>
       <Section title="Controller">
         <Kv label="IP address">{tags.str(`${d.id}.ip`)}</Kv>
         <Kv label="Zones">{(meta(d).zones ?? []).join(", ")}</Kv>
@@ -456,7 +455,7 @@ function ZoneInspector({ zone }: { zone: string }) {
   const st = zoneStats(field, zone);
   const devs = field.filter((d) => d.zone === zone).sort((a, b) => SEVERITY[fireState(a)] - SEVERITY[fireState(b)] || a.tag.localeCompare(b.tag));
   return (
-    <RailCard title={`Zone ${zone}`} right={<StateChip s={st.state} />}>
+    <RailCard title={`Zone ${zone}`} right={<StateChip state={st.state} />}>
       <div className="truncate text-xs text-ink-2">{ZONE_BY_ID[zone]?.name}</div>
       <Button className="w-full" onClick={() => selectZone(zone)}>
         Show zone in 3D
@@ -500,15 +499,15 @@ function DeviceInspector({ id }: { id: string | null }) {
   const d = useLive((s) => (id ? s.registry?.deviceById.get(id) : undefined));
   const [v] = useTag(d && THRESH[d.kind] ? `${d.id}.value` : null);
   useTagVersion(600);
-  if (!d) return <RailCard title="Device"><Empty>Select a device in the table</Empty></RailCard>;
+  if (!d) return <RailCard title="Device"><EmptyState variant="text">Select a device in the table</EmptyState></RailCard>;
   const th = THRESH[d.kind];
   const st = fireState(d);
   return (
-    <RailCard title={FIRE_KIND[d.kind]} right={<StateChip s={st} />}>
+    <RailCard title={FIRE_KIND[d.kind]} right={<StateChip state={st} />}>
       <div className="big text-display-sm">{d.tag}</div>
       <div className="truncate text-xs text-ink-3">{ROOMS.get(d.room ?? "")?.room.name} · zone {d.zone} · loop {meta(d).loop} / {meta(d).address}</div>
       {th && <AnalogBar value={typeof v === "number" ? v : NaN} max={th.max} pre={th.pre} alm={th.alm} unit={th.unit} decimals={th.decimals} />}
-      {th && <FillSpark id={`${d.id}.value`} hours={6} h={40} />}
+      {th && <Sparkline point={`${d.id}.value`} hours={6} height={40} />}
       {DET.has(d.kind) && <DetectorCommands d={d} />}
       <Button onClick={() => useView.getState().selectDevice(d.id, d.floor, d.room)}>Locate in 3D</Button>
     </RailCard>
@@ -528,26 +527,26 @@ export function FireDevicesWorkspace() {
     .filter(([d, s]) => (kf === "all" || d.kind === kf) && (sf === "all" || (sf === "abnormal" ? s !== "normal" : s === sf)))
     .sort(([a, sa], [b, sb]) => SEVERITY[sa] - SEVERITY[sb] || a.tag.localeCompare(b.tag))
     .map(([d]) => d);
-  const cols: Col<DeviceDef>[] = [
-    { key: "tag", label: "Tag", w: "6.5rem", render: (d) => <span className="font-medium">{d.tag}</span> },
-    { key: "kind", label: "Type", w: "5.5rem", render: (d) => SHORT_KIND[d.kind] },
-    { key: "room", label: "Location", w: "minmax(0,1fr)", render: (d) => ROOMS.get(d.room ?? "")?.room.name ?? "" },
-    { key: "zone", label: "Zone", w: "4rem", render: (d) => d.zone },
-    { key: "addr", label: "Loop/addr", w: "5rem", className: "num", render: (d) => `${meta(d).loop ?? "-"} / ${meta(d).address ?? "-"}` },
-    { key: "val", label: "Value", w: "5rem", className: "num text-right", render: (d) => { const th = THRESH[d.kind]; return th ? `${fmt(tags.num(`${d.id}.value`), th.decimals === 2 ? 2 : 0)} ${th.unit}` : "" } },
-    { key: "st", label: "State", w: "6.5rem", render: (d) => <StateChip s={fireState(d)} /> },
+  const cols: Column<DeviceDef>[] = [
+    { key: "tag", label: "Tag", width: "6.5rem", render: (d) => <span className="font-medium">{d.tag}</span> },
+    { key: "kind", label: "Type", width: "5.5rem", render: (d) => SHORT_KIND[d.kind] },
+    { key: "room", label: "Location", width: "minmax(0,1fr)", render: (d) => ROOMS.get(d.room ?? "")?.room.name ?? "" },
+    { key: "zone", label: "Zone", width: "4rem", render: (d) => d.zone },
+    { key: "addr", label: "Loop/addr", width: "5rem", className: "num", render: (d) => `${meta(d).loop ?? "-"} / ${meta(d).address ?? "-"}` },
+    { key: "val", label: "Value", width: "5rem", className: "num text-right", render: (d) => { const th = THRESH[d.kind]; return th ? `${fmt(tags.num(`${d.id}.value`), th.decimals === 2 ? 2 : 0)} ${th.unit}` : "" } },
+    { key: "st", label: "State", width: "6.5rem", render: (d) => <StateChip state={fireState(d)} /> },
   ];
   return (
     <WsLayout rail={<DeviceInspector id={sel} />}>
       <div className="flex flex-none flex-wrap items-center gap-3">
         <FilterChips<StateFilter> value={sf} onChange={setSf} options={[
-          { v: "abnormal", label: "Abnormal", n: count("abnormal") }, { v: "alarm", label: "Alarm", n: count("alarm") }, { v: "prealarm", label: "Pre-alarm", n: count("prealarm") },
-          { v: "fault", label: "Fault", n: count("fault") }, { v: "disabled", label: "Disabled", n: count("disabled") }, { v: "all", label: "All", n: field.length },
+          { value: "abnormal", label: "Abnormal", count: count("abnormal") }, { value: "alarm", label: "Alarm", count: count("alarm") }, { value: "prealarm", label: "Pre-alarm", count: count("prealarm") },
+          { value: "fault", label: "Fault", count: count("fault") }, { value: "disabled", label: "Disabled", count: count("disabled") }, { value: "all", label: "All", count: field.length },
         ]} />
         <span className="h-5 w-px bg-line" />
-        <FilterChips<KindFilter> value={kf} onChange={setKf} options={[{ v: "all", label: "All types" }, { v: "smoke", label: "Smoke" }, { v: "heat", label: "Heat" }, { v: "mcp", label: "MCP" }, { v: "sounder", label: "Sounders" }]} />
+        <FilterChips<KindFilter> value={kf} onChange={setKf} options={[{ value: "all", label: "All types" }, { value: "smoke", label: "Smoke" }, { value: "heat", label: "Heat" }, { value: "mcp", label: "MCP" }, { value: "sounder", label: "Sounders" }]} />
       </div>
-      <PagedTable label="Fire devices" rows={rows} cols={cols} rowKey={(d) => d.id} selected={sel} onRow={(d) => setSel(d.id)} empty={sf === "abnormal" ? "All fire devices are normal" : "No devices match"} />
+      <DataTable label="Fire devices" rows={rows} columns={cols} rowKey={(d) => d.id} selected={sel} onSelect={(d) => setSel(d.id)} empty={sf === "abnormal" ? "All fire devices are normal" : "No devices match"} />
     </WsLayout>
   );
 }
@@ -623,7 +622,7 @@ function CeMatrix({ runs }: { runs: CERun[] }) {
 }
 
 export function RunSteps({ run }: { run?: CERun }) {
-  if (!run) return <RailCard title="Sequence"><Empty>Select a run to see its steps</Empty></RailCard>;
+  if (!run) return <RailCard title="Sequence"><EmptyState variant="text">Select a run to see its steps</EmptyState></RailCard>;
   return (
     <RailCard title={run.rule} right={<span className={cx(`chip ${run.active ? "pulse" : ""}`, run.active ? "text-p2-text" : undefined)}>{run.active ? "ACTIVE" : "COMPLETE"}</span>}>
       <div className="text-sm font-medium">{run.title}</div>
@@ -649,19 +648,19 @@ export function FireCeWorkspace() {
   const runs = useLive((s) => s.ce);
   const [sel, setSel] = useState<string | null>(null);
   const run = runs.find((r) => r.id === sel) ?? runs[0];
-  const cols = useMemo<Col<CERun>[]>(() => [
-    { key: "t", label: "Started", w: "7.5rem", className: "num", render: (r) => dateTime(r.startedAt) },
-    { key: "rule", label: "Rule", w: "4.5rem", render: (r) => r.rule },
-    { key: "trig", label: "Trigger", w: "minmax(0,1fr)", render: (r) => r.trigger },
-    { key: "prog", label: "Steps", w: "4.5rem", className: "num", render: (r) => `${r.steps.filter((s) => s.status === "done").length}/${r.steps.length}` },
-    { key: "st", label: "Status", w: "6rem", render: (r) => <span className={cx(`chip ${r.active ? "pulse" : ""}`, r.active ? "text-p2-text" : undefined)}>{r.active ? "ACTIVE" : "COMPLETE"}</span> },
+  const cols = useMemo<Column<CERun>[]>(() => [
+    { key: "t", label: "Started", width: "7.5rem", className: "num", render: (r) => dateTime(r.startedAt) },
+    { key: "rule", label: "Rule", width: "4.5rem", render: (r) => r.rule },
+    { key: "trig", label: "Trigger", width: "minmax(0,1fr)", render: (r) => r.trigger },
+    { key: "prog", label: "Steps", width: "4.5rem", className: "num", render: (r) => `${r.steps.filter((s) => s.status === "done").length}/${r.steps.length}` },
+    { key: "st", label: "Status", width: "6rem", render: (r) => <span className={cx(`chip ${r.active ? "pulse" : ""}`, r.active ? "text-p2-text" : undefined)}>{r.active ? "ACTIVE" : "COMPLETE"}</span> },
   ], []);
   return (
     <WsLayout rail={<RunSteps run={run} />}>
       <div className="min-h-0 grow-8 basis-0"><CeMatrix runs={runs} /></div>
       <div className="panel flex min-h-0 grow-5 basis-0 flex-col p-3">
         <div className="micro mb-1 flex-none">Automation runs · CE-01 fire · CE-02 standby power · CE-03 water</div>
-        <PagedTable label="Cause and effect runs" rows={runs} cols={cols} rowKey={(r) => r.id} selected={run?.id} onRow={(r) => setSel(r.id)} empty="No cause & effect sequence has run yet — try a fire scenario in Settings" />
+        <DataTable label="Cause and effect runs" rows={runs} columns={cols} rowKey={(r) => r.id} selected={run?.id} onSelect={(r) => setSel(r.id)} empty="No cause & effect sequence has run yet — try a fire scenario in Settings" />
       </div>
     </WsLayout>
   );

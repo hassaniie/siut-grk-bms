@@ -13,14 +13,12 @@ import { tags, useStr, useTag, useTagVersion } from "@/data/tags";
 import { fmt } from "@/lib/format";
 import { useView } from "@/state/view";
 import { chartTheme, EChart } from "@/ui/EChart";
-import { Card, Empty, PageDots, PriorityMark, Seg, Stat, usePaged } from "@/ui/primitives";
-import { PointSeg, PointToggle, PowerButton, SetpointStepper } from "./controls";
-import { AnalogBar, EventsPaged, FillSpark, FilterChips, Kv, Led, openWs, PagedTable, RailCard, StateChip, toneOf, useApi, useGridPaged, useTick, WsLaunch, WsLayout, type Col } from "./kit";
+import { EventsPaged, openWs, RailCard, toneOf, useApi, useGridPaged, useTick, WsLaunch, WsLayout } from "./kit";
 import { ClinicalCard, ClinicalDevice, ClinicalStrip } from "./clinical";
 import { raiseWo } from "./tools/workorders";
 import { RoomOverview } from "./overview";
 import { AlarmMiniList, ContextShell, DeviceHeaderSub, LocateButton, roomSub, Section } from "./shared";
-import { Button, cx, IconButton, LinkButton, ListRow, Notice, PriorityMark as UiPriorityMark, Stepper, textClass, Tile, toneOfColor, Tooltip } from "@/ui";
+import { AnalogBar, Button, Card, type Column, cx, DataTable, EmptyState, FilterChips, IconButton, Kv, Led, LinkButton, ListRow, Notice, PageDots, PowerButton, PriorityMark, PriorityMark as UiPriorityMark, SegmentedControl, Sparkline, Stat, StateChip, Stepper, Switch, textClass, Tile, toneOfColor, Tooltip, usePaged } from "@/ui";
 
 type TileTone = "p1" | "p2" | "p3" | "p4" | "fault";
 
@@ -95,11 +93,11 @@ export function SplitControls({ ids }: { ids: string[] }) {
     return (
       <div className="flex flex-none flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <PowerButton id={`${id}.on`} />
-          <SetpointStepper ids={[`${id}.sp`]} />
+          <PowerButton point={`${id}.on`} />
+          <Stepper label="Set point" decimals={1} max={30} min={16} unit="°C" step={0.5} point={[`${id}.sp`]} />
         </div>
-        <Ctl label="Mode"><PointSeg id={`${id}.mode`} labels={{ cool: "Cool", heat: "Heat", fan: "Fan", dry: "Dry", auto: "Auto" }} /></Ctl>
-        <Ctl label="Fan"><PointSeg id={`${id}.fan`} labels={{ auto: "Auto", low: "Low", med: "Med", high: "High" }} /></Ctl>
+        <Ctl label="Mode"><SegmentedControl point={`${id}.mode`} labels={{ cool: "Cool", heat: "Heat", fan: "Fan", dry: "Dry", auto: "Auto" }} /></Ctl>
+        <Ctl label="Fan"><SegmentedControl point={`${id}.fan`} labels={{ auto: "Auto", low: "Low", med: "Med", high: "High" }} /></Ctl>
       </div>
     );
   }
@@ -129,8 +127,8 @@ export function SplitControls({ ids }: { ids: string[] }) {
         <span className="micro">Set point</span>
         <Stepper label="Set point" value={cur} onChange={setTo} min={16} max={30} step={0.5} decimals={1} pending={sp !== null} disabled={!canOp} reason="Your role cannot operate the plant" />
       </div>
-      <Ctl label="Mode"><Seg label="Mode" value={majority(ids, "mode")} disabled={!canOp} options={MODES.map((m) => ({ v: m, label: m }))} onChange={(v) => hvacGroup(ids, "mode", v, `Mode → ${v} (${n} units)`)} /></Ctl>
-      <Ctl label="Fan"><Seg label="Fan speed" value={majority(ids, "fan")} disabled={!canOp} options={FANS.map((m) => ({ v: m, label: m }))} onChange={(v) => hvacGroup(ids, "fan", v, `Fan → ${v} (${n} units)`)} /></Ctl>
+      <Ctl label="Mode"><SegmentedControl label="Mode" value={majority(ids, "mode")} disabled={!canOp} options={MODES.map((m) => ({ value: m, label: m }))} onChange={(v) => hvacGroup(ids, "mode", v, `Mode → ${v} (${n} units)`)} /></Ctl>
+      <Ctl label="Fan"><SegmentedControl label="Fan speed" value={majority(ids, "fan")} disabled={!canOp} options={FANS.map((m) => ({ value: m, label: m }))} onChange={(v) => hvacGroup(ids, "fan", v, `Fan → ${v} (${n} units)`)} /></Ctl>
     </div>
   );
 }
@@ -160,14 +158,14 @@ function AhuCard() {
                   </span>
                 </span>
               </Button>
-              <StateChip s={st(d)} />
+              <StateChip state={st(d)} />
               <IconButton icon={Box} size="sm" label={`Open ${d.tag} in 3D`} onClick={() => openAhu3d(d)} />
             </ListRow>
           );
         })}
         <div aria-hidden style={{ height: pg.reserve }} />
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </Card>
   );
 }
@@ -197,7 +195,7 @@ function SplitCard() {
         ))}
         <div aria-hidden style={{ height: pg.reserve }} />
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </Card>
   );
 }
@@ -211,7 +209,7 @@ function FansCard() {
   const tripped = list.filter((d) => st(d) === "trip").length;
   const pg = usePaged(rowsOf(list, 5), 1.6);
   return (
-    <Card title={`Exhaust fans · ${running}/${list.length} running`} fit right={tripped ? <span className="micro text-p3-text">{tripped} tripped</span> : undefined} bodyClass="flex flex-col">
+    <Card title={`Exhaust fans · ${running}/${list.length} running`} fit actions={tripped ? <span className="micro text-p3-text">{tripped} tripped</span> : undefined} bodyClass="flex flex-col">
       <div ref={pg.ref} className="min-h-0 flex-1 overflow-hidden">
         {pg.slice.map((row) => (
           <div key={row[0].id} className="grid grid-cols-5 gap-x-2 pb-1">
@@ -219,7 +217,7 @@ function FansCard() {
               const s = st(d);
               return (
                 <Button key={d.id} variant="ghost" size="sm" className="min-w-0 justify-start min-h-0 px-0 py-0.5 comfortable:!min-h-control-touch" hint={`${d.tag} · ${metaOf<EfMeta>(d).area} · ${s}`} onClick={() => select(d)}>
-                  <Led on={s === "run" || s === "trip"} color={s === "trip" ? "var(--p3)" : "var(--ink)"} label={d.tag} size={8} />
+                  <Led on={s === "run" || s === "trip"} color={s === "trip" ? "var(--p3)" : "var(--ink)"} label={d.tag} px={8} />
                 </Button>
               );
             })}
@@ -227,7 +225,7 @@ function FansCard() {
         ))}
         <div aria-hidden style={{ height: pg.reserve }} />
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
       <div className="mt-2 flex gap-1.5">
         <Button className="flex-1" icon={Power} disabled={!canSup} reason="Supervisor only" onClick={() => fansAll(true)}>
           Start all
@@ -259,14 +257,14 @@ function IdaCard({ className }: { className?: string }) {
   return (
     <Card title={`Insights · ${list.length}`} className={className} minRows={1} onExpand={openWs("hvac.ida")} bodyClass="flex flex-col">
       <div ref={pg.ref} className="min-h-0 flex-1">
-        {!list.length ? <Empty>No abnormal patterns detected</Empty> : pg.slice.map((f, i) => (
+        {!list.length ? <EmptyState variant="text">No abnormal patterns detected</EmptyState> : pg.slice.map((f, i) => (
           <ListRow key={f.device + f.type + i} className="h-10" onClick={() => { const d = reg?.deviceById.get(f.device); if (d) select(d); }}>
             <UiPriorityMark priority={f.priority as 1 | 2 | 3 | 4} size="sm" />
             <span className="min-w-0 flex-1"><span className="block truncate">{f.type}</span><span className="block truncate text-2xs text-ink-3">{f.tag} · {f.room}</span></span>
           </ListRow>
         ))}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </Card>
   );
 }
@@ -310,7 +308,7 @@ export function HvacHome() {
             <span className="w-[max(3.9rem,56px)] shrink-0 font-semibold">{d.tag}</span>
             <span className="min-w-0 flex-1 truncate text-ink-3">{metaOf<AhuMeta>(d).area}</span>
             <span className="num shrink-0 text-ink-2">{fmt(tags.num(`${d.id}.rat`), 1)} °C</span>
-            <StateChip s={st(d)} />
+            <StateChip state={st(d)} />
           </ListRow>
         ))}
       </Section>
@@ -333,7 +331,7 @@ function ServedBy({ ahu }: { ahu: DeviceDef }) {
           <span className="num block truncate font-normal text-ink-3">SA {fmt(tags.num(`${ahu.id}.sat`), 1)} °C · RA {fmt(tags.num(`${ahu.id}.rat`), 1)} °C · set {fmt(tags.num(`${ahu.id}.sp`), 1)}{fl.length ? ` · ${fl.join(", ")}` : ""}</span>
         </span>
       </Button>
-      <StateChip s={st(ahu)} />
+      <StateChip state={st(ahu)} />
       <IconButton icon={Box} size="sm" label={`Open ${ahu.tag} in 3D`} onClick={() => openAhu3d(ahu)} />
     </Tile>
   );
@@ -345,7 +343,7 @@ function EfRow({ d }: { d: DeviceDef }) {
     <ListRow onClick={() => select(d)}>
       <span className="w-[max(3.4rem,48px)] shrink-0 font-medium">{d.tag}</span>
       <span className="min-w-0 flex-1 truncate text-ink-3">{metaOf<EfMeta>(d).area}</span>
-      <StateChip s={s} />
+      <StateChip state={s} />
     </ListRow>
   );
 }
@@ -390,11 +388,11 @@ export function HvacRoom({ id }: { id: string }) {
               <span className="block truncate font-normal text-ink-3">reheat {fmt(tags.num(`${cav.id}.reheat`), 0)} % · from {reg?.deviceById.get(metaOf<CavMeta>(cav).ahu)?.tag ?? "AHU"}</span>
             </span>
           </Button>
-          <SetpointStepper ids={[`${cav.id}.sp`]} min={20} max={26} big={false} />
+          <Stepper label="Set point" decimals={1} unit="°C" step={0.5} size="sm" point={[`${cav.id}.sp`]} min={20} max={26} />
         </Tile>
       )}
       {efs.length > 0 && <Section title={`Exhaust · ${efs.length}`}>{efs.map((d) => <EfRow key={d.id} d={d} />)}</Section>}
-      {src && <Section title="Temperature · 6 h"><FillSpark id={src.id} hours={6} h={38} /></Section>}
+      {src && <Section title="Temperature · 6 h"><Sparkline point={src.id} hours={6} height={38} /></Section>}
       <Section title="Alarms" grow><AlarmMiniList filter={(a) => (a.room === id && a.system === "hvac") || (ahu ? a.device === ahu.id : false)} max={2} /></Section>
     </ContextShell>
   );
@@ -408,11 +406,11 @@ function AhuFace({ d }: { d: DeviceDef }) {
   useTagVersion(1000);
   const flow = tags.str(`${d.id}.flow`), cool = tags.str(`${d.id}.cool`);
   return (
-    <ContextShell micro={`Air handling unit · ${m.cfm?.toLocaleString()} CFM · DX${m.heater ? " + heater" : ""}`} title={d.tag} sub={m.area} right={<StateChip s={s} />}>
+    <ContextShell micro={`Air handling unit · ${m.cfm?.toLocaleString()} CFM · DX${m.heater ? " + heater" : ""}`} title={d.tag} sub={m.area} right={<StateChip state={s} />}>
       <div className="flex flex-none items-center gap-2">
         <div className="flex flex-1 items-center justify-between rounded-sm border border-line p-2">
           <span className="text-xs">Start / stop <span className="text-ink-3">(supervisor)</span></span>
-          <PointToggle id={`${d.id}.on`} />
+          <Switch point={`${d.id}.on`} />
         </div>
         <Button icon={Box} hint="Open the AHU in 3D" onClick={() => openAhu3d(d)}>
           3D
@@ -426,7 +424,7 @@ function AhuFace({ d }: { d: DeviceDef }) {
       </div>
       <div className="flex flex-none items-center justify-between">
         <span className="micro">Return air set point</span>
-        <SetpointStepper ids={[`${d.id}.sp`]} min={18} max={28} big={false} />
+        <Stepper label="Set point" decimals={1} unit="°C" step={0.5} size="sm" point={[`${d.id}.sp`]} min={18} max={28} />
       </div>
       <Section title="Filters · pressure drop">
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 text-2xs">
@@ -444,7 +442,7 @@ function AhuFace({ d }: { d: DeviceDef }) {
         })}
         {m.heater && <Kv label="Electric heater">{fmt(tags.num(`${d.id}.heater`), 0)} % of {m.heaterKw} kW</Kv>}
       </Section>
-      <Section title="Supply air · 6 h"><FillSpark id={`${d.id}.sat`} hours={6} h={32} /></Section>
+      <Section title="Supply air · 6 h"><Sparkline point={`${d.id}.sat`} hours={6} height={32} /></Section>
       <Section title="Alarms" grow><AlarmMiniList filter={(a) => a.device === d.id || (m.cus ?? []).includes(a.device)} max={2} /></Section>
     </ContextShell>
   );
@@ -457,14 +455,14 @@ function CuFace({ d }: { d: DeviceDef }) {
   useTagVersion(1000);
   const ahu = reg?.deviceById.get(m.ahu);
   return (
-    <ContextShell micro={`Condensing unit · air-cooled · ${m.coolKw} kW${m.standby ? " · standby" : ""}`} title={d.tag} sub={<DeviceHeaderSub d={d} />} right={<StateChip s={s} />}>
+    <ContextShell micro={`Condensing unit · air-cooled · ${m.coolKw} kW${m.standby ? " · standby" : ""}`} title={d.tag} sub={<DeviceHeaderSub d={d} />} right={<StateChip state={s} />}>
       <div className="grid flex-none grid-cols-3 gap-2">
         <Stat label="Compressor">{fmt(tags.num(`${d.id}.cap`), 0)}<span className="text-xs text-ink-3">%</span></Stat>
         <Stat label="Power">{fmt(tags.num(`${d.id}.kw`), 1)}<span className="text-xs text-ink-3"> kW</span></Stat>
         <Stat label="Air on coil">{fmt(tags.num(`${d.id}.ambient`), 1)}<span className="text-xs text-ink-3">°C</span></Stat>
       </div>
       {ahu && <ServedBy ahu={ahu} />}
-      <Section title="Power · 6 h"><FillSpark id={`${d.id}.kw`} hours={6} h={36} /></Section>
+      <Section title="Power · 6 h"><Sparkline point={`${d.id}.kw`} hours={6} height={36} /></Section>
       <Section title="Unit">
         <Kv label="Serves">{ahu?.tag ?? m.ahu} DX coil{m.standby ? " (takes over when the duty unit fails)" : ""}</Kv>
         <Kv label="Compressor hours">{fmt(tags.num(`${d.id}.hours`), 0)} h</Kv>
@@ -487,12 +485,12 @@ function SplitFace({ d }: { d: DeviceDef }) {
           <div className={`big num text-display-lg ${q === "stale" ? "q-stale" : ""}`}>{typeof rt === "number" ? rt.toFixed(1) : "--"}<span className="text-base text-ink-3">°C</span></div>
         </div>
         <div className="flex flex-col items-end gap-1">
-          <StateChip s={s} />
+          <StateChip state={s} />
           {err && <span className="num text-2xs text-p3-text">{err}</span>}
         </div>
       </div>
       {s === "offline" ? <div className="text-xs text-ink-3">The unit is not responding: controls are unavailable.</div> : <SplitControls ids={[d.id]} />}
-      <Section title="Room temperature · 6 h"><FillSpark id={`${d.id}.rt`} hours={6} h={38} /></Section>
+      <Section title="Room temperature · 6 h"><Sparkline point={`${d.id}.rt`} hours={6} height={38} /></Section>
       <Section title="Unit">
         <Kv label="Power · energy">{fmt(tags.num(`${d.id}.kw`), 2)} kW · {fmt(tags.num(`${d.id}.kwh`), 0)} kWh</Kv>
         <Kv label="Running hours">{fmt(tags.num(`${d.id}.hours`), 0)} h</Kv>
@@ -509,10 +507,10 @@ function EfFace({ d }: { d: DeviceDef }) {
   const flow = useStr(`${d.id}.flow`);
   const inter = m.interlock ? reg?.deviceById.get(m.interlock) : undefined;
   return (
-    <ContextShell micro={`Exhaust fan · ${m.type === "axial" ? "wall axial" : "inline centrifugal"} · ${m.cfm} CFM`} title={d.tag} sub={m.area} right={<StateChip s={s} />}>
+    <ContextShell micro={`Exhaust fan · ${m.type === "axial" ? "wall axial" : "inline centrifugal"} · ${m.cfm} CFM`} title={d.tag} sub={m.area} right={<StateChip state={s} />}>
       <div className="flex flex-none items-center justify-between rounded-sm border border-line p-2">
         <span className="text-xs">Start / stop</span>
-        <PointToggle id={`${d.id}.on`} />
+        <Switch point={`${d.id}.on`} />
       </div>
       {s === "trip" && <Notice tone="p3">Tripped on overload: reset it at its starter once the cause is found.</Notice>}
       <Section title="Fan">
@@ -533,7 +531,7 @@ function CavFace({ d }: { d: DeviceDef }) {
   useTagVersion(1000);
   const ahu = reg?.deviceById.get(m.ahu);
   return (
-    <ContextShell micro={`CAV box with reheat · ${m.cfm} CFM`} title={d.tag} sub={m.area} right={<StateChip s={s} />}>
+    <ContextShell micro={`CAV box with reheat · ${m.cfm} CFM`} title={d.tag} sub={m.area} right={<StateChip state={s} />}>
       <div className="grid flex-none grid-cols-3 gap-2">
         <Stat label="Supply">{fmt(tags.num(`${d.id}.flow`), 0)}<span className="text-xs text-ink-3">%</span></Stat>
         <Stat label="Reheat">{fmt(tags.num(`${d.id}.reheat`), 0)}<span className="text-xs text-ink-3">%</span></Stat>
@@ -541,10 +539,10 @@ function CavFace({ d }: { d: DeviceDef }) {
       </div>
       <div className="flex flex-none items-center justify-between">
         <span className="micro">Room set point</span>
-        <SetpointStepper ids={[`${d.id}.sp`]} min={20} max={26} big={false} />
+        <Stepper label="Set point" decimals={1} unit="°C" step={0.5} size="sm" point={[`${d.id}.sp`]} min={20} max={26} />
       </div>
       {ahu && <ServedBy ahu={ahu} />}
-      <Section title="Supply airflow · 6 h"><FillSpark id={`${d.id}.flow`} hours={6} h={36} /></Section>
+      <Section title="Supply airflow · 6 h"><Sparkline point={`${d.id}.flow`} hours={6} height={36} /></Section>
       <Section title="Alarms" grow><AlarmMiniList filter={(a) => a.device === d.id} max={2} /></Section>
     </ContextShell>
   );
@@ -592,7 +590,7 @@ function EquipTile({ d, sel, onToggle }: { d: DeviceDef; sel: boolean; onToggle?
       </div>
       <div className="flex items-center justify-between gap-1 text-ink-3">
         <span className="min-w-0 truncate text-2xs">{foot}</span>
-        <StateChip s={s} />
+        <StateChip state={s} />
       </div>
     </Tile>
   );
@@ -605,7 +603,7 @@ function GroupRail({ ids, clear }: { ids: string[]; clear: () => void }) {
   const fans = ids.filter((id) => reg?.deviceById.get(id)?.kind === "ef");
   return (
     <RailCard title={`Group control · ${ids.length}`} right={ids.length ? <Button variant="ghost" size="sm" onClick={clear}>Clear</Button> : undefined}>
-      {!ids.length && <Empty>Select split ACs or exhaust fans to control them together. AHUs are started and stopped one at a time, from their own page.</Empty>}
+      {!ids.length && <EmptyState variant="text">Select split ACs or exhaust fans to control them together. AHUs are started and stopped one at a time, from their own page.</EmptyState>}
       {splits.length > 0 && <><div className="micro">Split ACs · {splits.length}</div><SplitControls ids={splits} /></>}
       {fans.length > 0 && (
         <>
@@ -636,9 +634,9 @@ export function HvacSmartView() {
   return (
     <WsLayout rail={<GroupRail ids={[...sel]} clear={() => setSel(new Set())} />}>
       <div className="flex flex-none flex-wrap items-center gap-3">
-        <FilterChips<KindF> value={kind} onChange={setKind} options={[{ v: "all", label: "All", n: all.length }, ...KINDS.map((k) => ({ v: k, label: KIND_LABEL[k], n: hvacOf(reg, k).length }))]} />
+        <FilterChips<KindF> value={kind} onChange={setKind} options={[{ value: "all", label: "All", count: all.length }, ...KINDS.map((k) => ({ value: k, label: KIND_LABEL[k], count: hvacOf(reg, k).length }))]} />
         <span className="h-5 w-px bg-line" />
-        <FilterChips<StatF> value={sf} onChange={setSf} options={[{ v: "all", label: "Any state" }, { v: "on", label: "Running", n: byKind.filter((d) => match(d, "on")).length }, { v: "off", label: "Off", n: byKind.filter((d) => match(d, "off")).length }, { v: "abnormal", label: "Abnormal", n: byKind.filter((d) => match(d, "abnormal")).length }]} />
+        <FilterChips<StatF> value={sf} onChange={setSf} options={[{ value: "all", label: "Any state" }, { value: "on", label: "Running", count: byKind.filter((d) => match(d, "on")).length }, { value: "off", label: "Off", count: byKind.filter((d) => match(d, "off")).length }, { value: "abnormal", label: "Abnormal", count: byKind.filter((d) => match(d, "abnormal")).length }]} />
         <div className="flex-1" />
         <Button onClick={() => setSel(new Set(items.filter(groupable).filter((d) => st(d) !== "offline").map((d) => d.id)))}>Select split ACs & fans</Button>
       </div>
@@ -647,7 +645,7 @@ export function HvacSmartView() {
       </div>
       <div className="flex flex-none items-center justify-between">
         <span className="micro">{items.length} units · {sel.size} selected</span>
-        <PageDots page={g.page} pages={g.pages} setPage={g.setPage} />
+        <PageDots page={g.page} pages={g.pages} onPage={g.setPage} />
       </div>
     </WsLayout>
   );
@@ -661,11 +659,11 @@ function FindingRail({ f }: { f?: Finding }) {
   const reg = useLive((s) => s.registry);
   const [raised, setRaised] = useState<{ key: string; text: string; ok: boolean } | null>(null);
   useTagVersion(1000);
-  if (!f) return <RailCard title="Finding"><Empty>Select a finding to see what it means and the suggested action.</Empty></RailCard>;
+  if (!f) return <RailCard title="Finding"><EmptyState variant="text">Select a finding to see what it means and the suggested action.</EmptyState></RailCard>;
   const d = reg?.deviceById.get(f.device);
   const info = IDA_TYPES.find((t) => t.type === f.type)?.info;
   return (
-    <RailCard title="Finding" right={<PriorityMark p={f.priority as 1 | 2 | 3 | 4} size={14} />}>
+    <RailCard title="Finding" right={<PriorityMark priority={f.priority as 1 | 2 | 3 | 4} px={14} />}>
       <div className="text-sm font-medium">{f.type}</div>
       <div className="text-xs text-ink-2">{f.detail}</div>
       {info && <div className="text-2xs text-ink-3">{info}</div>}
@@ -700,19 +698,19 @@ export function HvacIdaWorkspace() {
   const [sel, setSel] = useState<string | null>(null);
   const list = useMemo(() => (data ?? []).map((f, i) => ({ ...f, key: `${f.device}|${f.type}|${i}` })), [data]);
   const rows = list.filter((f) => type === "all" || f.type === type).sort((a, b) => a.priority - b.priority || a.tag.localeCompare(b.tag));
-  const cols: Col<(typeof rows)[number]>[] = [
-    { key: "p", label: "", w: "2rem", render: (f) => <PriorityMark p={f.priority as 1 | 2 | 3 | 4} size={13} /> },
-    { key: "type", label: "Finding", w: "minmax(0,1.2fr)", render: (f) => f.type },
-    { key: "tag", label: "Unit", w: "6rem", render: (f) => <span className="font-medium">{f.tag}</span> },
-    { key: "room", label: "Serves", w: "minmax(0,1fr)", render: (f) => f.room },
-    { key: "detail", label: "Detail", w: "minmax(0,1.4fr)", render: (f) => <span className="text-ink-2">{f.detail}</span> },
+  const cols: Column<(typeof rows)[number]>[] = [
+    { key: "p", label: "", width: "2rem", render: (f) => <PriorityMark priority={f.priority as 1 | 2 | 3 | 4} px={13} /> },
+    { key: "type", label: "Finding", width: "minmax(0,1.2fr)", render: (f) => f.type },
+    { key: "tag", label: "Unit", width: "6rem", render: (f) => <span className="font-medium">{f.tag}</span> },
+    { key: "room", label: "Serves", width: "minmax(0,1fr)", render: (f) => f.room },
+    { key: "detail", label: "Detail", width: "minmax(0,1.4fr)", render: (f) => <span className="text-ink-2">{f.detail}</span> },
   ];
   return (
     <WsLayout rail={<FindingRail f={rows.find((r) => r.key === sel)} />}>
       <div className="flex flex-none flex-wrap items-center gap-2">
-        <FilterChips<string> value={type} onChange={setType} options={[{ v: "all", label: "All findings", n: list.length }, ...IDA_TYPES.map((t) => ({ v: t.type, label: t.type, n: list.filter((f) => f.type === t.type).length }))]} />
+        <FilterChips<string> value={type} onChange={setType} options={[{ value: "all", label: "All findings", count: list.length }, ...IDA_TYPES.map((t) => ({ value: t.type, label: t.type, count: list.filter((f) => f.type === t.type).length }))]} />
       </div>
-      <PagedTable label="Fault findings" rows={rows} cols={cols} rowKey={(f) => f.key} selected={sel} onRow={(f) => setSel(f.key)} empty={loading && !data ? "Analysing…" : "No abnormal patterns: every unit is behaving normally"} />
+      <DataTable label="Fault findings" rows={rows} columns={cols} rowKey={(f) => f.key} selected={sel} onSelect={(f) => setSel(f.key)} empty={loading && !data ? "Analysing…" : "No abnormal patterns: every unit is behaving normally"} />
     </WsLayout>
   );
 }
@@ -754,14 +752,14 @@ export function HvacEnergyWorkspace() {
   const totalKw = ACP.reduce((a, m) => a + tags.num(`${m.id}.kw`), 0);
   const totalKwh = list.filter(hasKwh).reduce((a, d) => a + tags.num(`${d.id}.kwh`), 0);
   const kindLabel: Record<string, string> = { ahu: "AHU", cu: "Condensing", split: "Split AC", ef: "Exhaust fan" };
-  const cols: Col<DeviceDef>[] = [
-    { key: "rank", label: "#", w: "2.2rem", className: "num text-ink-3", render: (d) => rows.indexOf(d) + 1 },
-    { key: "tag", label: "Unit", w: "6rem", render: (d) => <span className="font-medium">{d.tag}</span> },
-    { key: "kind", label: "Type", w: "6.5rem", className: "text-ink-3", render: (d) => kindLabel[d.kind] ?? d.kind },
-    { key: "room", label: "Serves", w: "minmax(0,1fr)", render: (d) => (d.kind === "ahu" ? metaOf<AhuMeta>(d).area : d.kind === "ef" ? metaOf<EfMeta>(d).area : d.kind === "split" ? metaOf<SplitMeta>(d).area : reg?.deviceById.get(metaOf<CuMeta>(d).ahu)?.tag ?? "") },
-    { key: "kwh", label: "Energy", w: "6rem", className: "num text-right", render: (d) => (hasKwh(d) ? `${fmt(tags.num(`${d.id}.kwh`), 0)} kWh` : "—") },
-    { key: "h", label: "Run hours", w: "6rem", className: "num text-right", render: (d) => `${fmt(tags.num(`${d.id}.hours`), 0)} h` },
-    { key: "st", label: "Status", w: "5.5rem", render: (d) => <StateChip s={st(d)} /> },
+  const cols: Column<DeviceDef>[] = [
+    { key: "rank", label: "#", width: "2.2rem", className: "num text-ink-3", render: (d) => rows.indexOf(d) + 1 },
+    { key: "tag", label: "Unit", width: "6rem", render: (d) => <span className="font-medium">{d.tag}</span> },
+    { key: "kind", label: "Type", width: "6.5rem", className: "text-ink-3", render: (d) => kindLabel[d.kind] ?? d.kind },
+    { key: "room", label: "Serves", width: "minmax(0,1fr)", render: (d) => (d.kind === "ahu" ? metaOf<AhuMeta>(d).area : d.kind === "ef" ? metaOf<EfMeta>(d).area : d.kind === "split" ? metaOf<SplitMeta>(d).area : reg?.deviceById.get(metaOf<CuMeta>(d).ahu)?.tag ?? "") },
+    { key: "kwh", label: "Energy", width: "6rem", className: "num text-right", render: (d) => (hasKwh(d) ? `${fmt(tags.num(`${d.id}.kwh`), 0)} kWh` : "—") },
+    { key: "h", label: "Run hours", width: "6rem", className: "num text-right", render: (d) => `${fmt(tags.num(`${d.id}.hours`), 0)} h` },
+    { key: "st", label: "Status", width: "5.5rem", render: (d) => <StateChip state={st(d)} /> },
   ];
   const d = sel ? reg?.deviceById.get(sel) : undefined;
   return (
@@ -774,10 +772,10 @@ export function HvacEnergyWorkspace() {
             {hasKwh(d) && <Kv label="Energy (lifetime)">{fmt(tags.num(`${d.id}.kwh`), 0)} kWh</Kv>}
             <Kv label="Running hours">{fmt(tags.num(`${d.id}.hours`), 0)} h</Kv>
             {d.kind !== "ef" && <Kv label="Power now">{fmt(tags.num(`${d.id}.kw`), 2)} kW</Kv>}
-            {d.kind !== "ef" && <FillSpark id={`${d.id}.kw`} hours={24} h={40} />}
+            {d.kind !== "ef" && <Sparkline point={`${d.id}.kw`} hours={24} height={40} />}
             <Button icon={Crosshair} onClick={() => select(d)}>Locate</Button>
           </>
-        ) : <Empty>Select a unit in the ranking</Empty>}
+        ) : <EmptyState variant="text">Select a unit in the ranking</EmptyState>}
       </RailCard>
     }>
       <div className="grid flex-none grid-cols-4 gap-3">
@@ -791,9 +789,9 @@ export function HvacEnergyWorkspace() {
       <div className="panel flex min-h-0 grow-13 basis-0 flex-col p-3">
         <div className="mb-1 flex flex-none flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <span className="micro">Units ranked · {fmt(totalKwh / 1000, 1)} MWh metered (AHU fans and heater, split ACs)</span>
-          <Seg label="Rank units" value={by} onChange={setBy} options={[{ v: "kwh", label: "By energy" }, { v: "hours", label: "By running hours" }]} />
+          <SegmentedControl label="Rank units" value={by} onChange={setBy} options={[{ value: "kwh", label: "By energy" }, { value: "hours", label: "By running hours" }]} />
         </div>
-        <PagedTable label="HVAC unit energy and running hours" rows={rows} cols={cols} rowKey={(x) => x.id} selected={sel} onRow={(x) => setSel(x.id)} />
+        <DataTable label="HVAC unit energy and running hours" rows={rows} columns={cols} rowKey={(x) => x.id} selected={sel} onSelect={(x) => setSel(x.id)} />
       </div>
     </WsLayout>
   );

@@ -11,10 +11,9 @@ import { useSession } from "@/data/session";
 import { clock, dateStr, dateTime } from "@/lib/format";
 import { BENCH_SECONDS, runBench, useBench } from "@/scene/bench";
 import { useView, type Quality } from "@/state/view";
-import { Card, PageDots, Seg, Toggle, usePaged } from "@/ui/primitives";
-import { Kv, RailCard, useApi, useTick, WsLayout } from "../kit";
+import { RailCard, useApi, useTick, WsLayout } from "../kit";
 import { ago } from "@/lib/format";
-import { Button, cx, IconButton, ListRow, Select, TextField, Tile, Tooltip } from "@/ui";
+import { Button, Card, cx, IconButton, Kv, ListRow, PageDots, SegmentedControl, Select, Switch, TextField, Tile, Tooltip, usePaged } from "@/ui";
 
 function Row({ label, sub, children }: { label: string; sub?: string; children: ReactNode }) {
   return (
@@ -30,16 +29,16 @@ function DisplayCard() {
   const [audio, setAudio] = useState(() => { try { return localStorage.getItem("bms.audio") !== "0"; } catch { return true; } });
   return (
     <Card title="Display & annunciation" fit>
-      <Row label="Theme" sub="Dark for control rooms, light for offices"><Seg label="Theme" value={v.theme} onChange={v.setTheme} options={[{ v: "dark", label: "Dark" }, { v: "light", label: "Light" }]} /></Row>
+      <Row label="Theme" sub="Dark for control rooms, light for offices"><SegmentedControl label="Theme" value={v.theme} onChange={v.setTheme} options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }]} /></Row>
       <Row label="3D quality" sub={QUALITY_SUB[v.quality]}>
         <Select<Quality> label="3D quality" hideLabel size="md" value={v.quality} onChange={(q) => q && v.setQuality(q)} options={(Object.keys(QUALITY_LABEL) as Quality[]).map((q) => ({ value: q, label: QUALITY_LABEL[q] }))} />
       </Row>
       <BenchRow />
       <div className="grid grid-cols-2 gap-x-4">
-      <Row label="Room labels" sub="Names on cut-open floors"><Toggle label="Room labels" on={v.labels} onChange={(x) => v.toggle("labels", x)} /></Row>
-      <Row label="CAD underlay" sub="Architectural plan on the floor slab"><Toggle label="CAD underlay" on={v.underlay} onChange={(x) => v.toggle("underlay", x)} /></Row>
-      <Row label="3D locator in workspaces"><Toggle label="3D locator in workspaces" on={v.locator} onChange={(x) => v.toggle("locator", x)} /></Row>
-      <Row label="Audible alarms" sub="P1 double beep · P2 single beep (this console)"><Toggle label="Audible alarms" on={audio} onChange={(x) => { setAudio(x); try { localStorage.setItem("bms.audio", x ? "1" : "0"); } catch {} }} /></Row>
+      <Row label="Room labels" sub="Names on cut-open floors"><Switch label="Room labels" checked={v.labels} onChange={(x) => v.toggle("labels", x)} /></Row>
+      <Row label="CAD underlay" sub="Architectural plan on the floor slab"><Switch label="CAD underlay" checked={v.underlay} onChange={(x) => v.toggle("underlay", x)} /></Row>
+      <Row label="3D locator in workspaces"><Switch label="3D locator in workspaces" checked={v.locator} onChange={(x) => v.toggle("locator", x)} /></Row>
+      <Row label="Audible alarms" sub="P1 double beep · P2 single beep (this console)"><Switch label="Audible alarms" checked={audio} onChange={(x) => { setAudio(x); try { localStorage.setItem("bms.audio", x ? "1" : "0"); } catch {} }} /></Row>
       </div>
     </Card>
   );
@@ -97,7 +96,7 @@ function BenchList() {
           </Tooltip>
         )) : <div className="py-1 text-2xs text-ink-3">No results yet. Run the benchmark on each control-room PC and tablet, at the preset each will use.</div>}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </div>
   );
 }
@@ -116,7 +115,7 @@ function SimCard() {
         <div className="text-right text-2xs text-ink-3">{sim?.scenario ? <>Scenario <span className="text-ink">{SCENARIOS.find((s) => s.id === sim.scenario)?.title ?? sim.scenario}</span></> : "Normal operation"}</div>
       </div>
       <Row label="Time acceleration" sub="Speeds up physics, schedules and history">
-        <Seg label="Time acceleration" value={String(sim?.speed ?? 1)} disabled={!allowed} onChange={setSpeed} options={["1", "10", "60", "300"].map((x) => ({ v: x, label: `×${x}` }))} />
+        <SegmentedControl label="Time acceleration" value={String(sim?.speed ?? 1)} disabled={!allowed} onChange={setSpeed} options={["1", "10", "60", "300"].map((x) => ({ value: x, label: `×${x}` }))} />
       </Row>
       <div className="mt-2 text-2xs text-ink-3">The gateway runs a physics simulator in place of PLCs and vendor APIs. Real drivers (Modbus, BACnet, HTTP) plug in behind the same interface — see the integration guide.</div>
     </Card>
@@ -172,7 +171,7 @@ function SessionList() {
         </ListRow>
       ))}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </div>
   );
 }
@@ -250,7 +249,7 @@ function ScenarioRail() {
           </ListRow>
         ))}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </RailCard>
   );
 }

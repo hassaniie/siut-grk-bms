@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { rootPx } from "@/ui/primitives";
+import { rootPx } from "@/ui";
 
 export interface LayoutMode {
   wRem: number;

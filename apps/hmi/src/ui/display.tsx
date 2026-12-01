@@ -256,10 +256,14 @@ export interface EmptyStateProps {
   /** "New alarms appear here and in the banner." */
   body?: ReactNode;
   action?: { label: string; onClick: () => void };
+  /** "text": one quiet line centred in its space ("Select an alarm for details"), given as children */
+  variant?: "text";
+  children?: ReactNode;
   className?: string;
 }
 
-export function EmptyState({ icon: Icon, title, body, action, className }: EmptyStateProps) {
+export function EmptyState({ icon: Icon, title, body, action, variant, children, className }: EmptyStateProps) {
+  if (variant === "text") return <div className={cx("grid h-full place-items-center px-4 text-center text-xs text-ink-3", className)}>{children}</div>;
   return (
     <div className={cx("empty", className)}>
       {Icon && <Icon className="ic" aria-hidden />}

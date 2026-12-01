@@ -12,10 +12,8 @@ import { tags, useTagVersion } from "@/data/tags";
 import { fmt } from "@/lib/format";
 import { PALETTES } from "@/scene/palette";
 import { useView } from "@/state/view";
-import { Empty, Stat } from "@/ui/primitives";
-import { Button, cx, Notice, textClass, Tile, toneOfColor } from "@/ui";
-import { PointToggle, SetpointStepper } from "../controls";
-import { FillSpark, Led, RailCard, StateChip, toneOf, WsLayout } from "../kit";
+import { Button, cx, EmptyState, Led, Notice, Sparkline, Stat, StateChip, Stepper, Switch, textClass, Tile, toneOfColor } from "@/ui";
+import { RailCard, toneOf, WsLayout } from "../kit";
 import { AlarmMiniList } from "../shared";
 import { ahuFlags, hvacOf, metaOf, type AhuMeta } from "../hvac";
 import type { Projected } from "./AhuScene";
@@ -98,23 +96,23 @@ function TagBox({ t, d, on, narrow, onClick, onHover, setRef }: { t: TagDef; d: 
 // ---------------------------------------------------------------- rail
 function AhuRail({ d, trend }: { d?: DeviceDef; trend?: { id: string; label: string } }) {
   useTagVersion(1000);
-  if (!d) return <RailCard title="AHU"><Empty>No air handling unit in the registry.</Empty></RailCard>;
+  if (!d) return <RailCard title="AHU"><EmptyState variant="text">No air handling unit in the registry.</EmptyState></RailCard>;
   const m = metaOf<AhuMeta>(d);
   const fl = ahuFlags(d);
   const s = tags.str(`${d.id}.status`);
   return (
-    <RailCard title={d.tag} right={<StateChip s={s} />}>
+    <RailCard title={d.tag} right={<StateChip state={s} />}>
       <div className="text-xs leading-snug text-ink-2">{m.area}</div>
       <div className="num text-2xs text-ink-3">{m.cfm?.toLocaleString()} CFM · {m.coolKw} kW DX{m.heater ? ` · ${m.heaterKw} kW heater` : ""} · {(m.rooms ?? []).length} rooms</div>
       {fl.length > 0 && <div className="text-xs text-p3-text">{fl.join(" · ")}</div>}
       {s === "fire-stop" && <Notice tone="p2">Held by the fire interlock until the fire panel is reset.</Notice>}
       <div className="flex items-center justify-between border-y border-line py-1.5">
         <span className="text-xs">Start / stop <span className="text-ink-3">(supervisor)</span></span>
-        <PointToggle id={`${d.id}.on`} />
+        <Switch point={`${d.id}.on`} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <span className="micro">Set point</span>
-        <SetpointStepper ids={[`${d.id}.sp`]} min={18} max={28} big={false} />
+        <Stepper label="Set point" decimals={1} unit="°C" step={0.5} size="sm" point={[`${d.id}.sp`]} min={18} max={28} />
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Stat label="Supply air" sub={`${fmt(tags.num(`${d.id}.sah`), 0)} % RH`}>{fmt(tags.num(`${d.id}.sat`), 1)}<span className="text-xs text-ink-3">°C</span></Stat>
@@ -123,7 +121,7 @@ function AhuRail({ d, trend }: { d?: DeviceDef; trend?: { id: string; label: str
       {trend && (
         <div className="min-w-0">
           <div className="micro mb-1 truncate">{trend.label} · 6 h</div>
-          <FillSpark id={trend.id} hours={6} h={46} />
+          <Sparkline point={trend.id} hours={6} height={46} />
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-hidden">
@@ -224,7 +222,7 @@ export function AhuWorkspace() {
           const tone = toneOf(s) ?? (ahuFlags(x).length ? "var(--p3)" : undefined);
           return (
             <Button key={x.id} pressed={x.id === id} hint={metaOf<AhuMeta>(x).area} onClick={() => choose(x)}>
-              <Led on={s === "run" || Boolean(tone)} color={tone ?? "var(--ink)"} label={x.tag} size={8} blink={s === "fire-stop"} />
+              <Led on={s === "run" || Boolean(tone)} color={tone ?? "var(--ink)"} label={x.tag} px={8} blink={s === "fire-stop"} />
             </Button>
           );
         })}
@@ -256,7 +254,7 @@ export function AhuWorkspace() {
             {row("top")}
             {row("bottom")}
           </>
-        ) : <Empty>No air handling unit in the registry.</Empty>}
+        ) : <EmptyState variant="text">No air handling unit in the registry.</EmptyState>}
       </div>
     </WsLayout>
   );

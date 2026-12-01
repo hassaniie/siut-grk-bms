@@ -17,11 +17,10 @@ import { tags, useTagVersion } from "@/data/tags";
 import { ago, dateTime } from "@/lib/format";
 import { CommandNotice } from "@/shell/Feedback";
 import { useView } from "@/state/view";
-import { PriorityMark, Seg } from "@/ui/primitives";
 import { AlarmGuidance } from "../guidance";
-import { FilterChips, Kv, PagedTable, RailCard, useApi, WsLayout, type Col } from "../kit";
+import { RailCard, useApi, WsLayout } from "../kit";
 import { WorkOrdersView } from "./workorders";
-import { Button, cx, LinkButton } from "@/ui";
+import { Button, type Column, cx, DataTable, FilterChips, Kv, LinkButton, PriorityMark, SegmentedControl } from "@/ui";
 
 const sysLbl = (s?: string) => (s ? SYSTEM_BY_ID[s as SystemId]?.short ?? s : "");
 const whereOf = (room?: string, floor?: string) => (room ? ROOMS.get(room)?.room.name ?? room : floor ? FLOOR_LABEL[floor as keyof typeof FLOOR_LABEL] ?? floor : "");
@@ -47,7 +46,7 @@ type MF = "all" | "open" | "wo";
 export function MaintenanceTab({ tabs }: { tabs: ReactNode }) {
   const [view, setView] = useState<"queue" | "orders">("queue");
   const [wo, setWo] = useState<string | null>(null);
-  const toggle = <Seg label="Maintenance view" value={view} onChange={setView} options={[{ v: "queue", label: "Queue" }, { v: "orders", label: "Work orders" }]} />;
+  const toggle = <SegmentedControl label="Maintenance view" value={view} onChange={setView} options={[{ value: "queue", label: "Queue" }, { value: "orders", label: "Work orders" }]} />;
   if (view === "orders") return <WorkOrdersView tabs={tabs} toggle={toggle} initial={wo} />;
   return <MaintenanceQueue tabs={tabs} toggle={toggle} openWo={(id) => { setWo(id); setView("orders"); }} />;
 }
@@ -76,15 +75,15 @@ function MaintenanceQueue({ tabs, toggle, openWo }: { tabs: ReactNode; toggle: R
       setBusy(false);
     }
   };
-  const cols: Col<Alarm>[] = [
-    { key: "p", label: "", w: "1.8rem", render: (a) => <PriorityMark p={a.priority} size={13} /> },
-    { key: "t", label: "Since", w: "7rem", className: "num", render: (a) => dateTime(a.activeAt) },
-    { key: "age", label: "Open", w: "max(4.2rem, 60px)", className: "num text-ink-3", render: (a) => ago(a.activeAt, now) },
-    { key: "sys", label: "System", w: "max(5.4rem, 66px)", render: (a) => <span className="micro">{sysLbl(a.system)}</span> },
-    { key: "msg", label: "Item", w: "minmax(0,1.3fr)", render: (a) => <span className={cx("truncate", isUnack(a) && "font-semibold")}>{a.message}</span> },
-    { key: "dev", label: "Device", w: "6.5rem", className: "num", render: (a) => tagOf(a.device) },
-    { key: "loc", label: "Location", w: "minmax(0,1fr)", render: (a) => <span className="truncate text-ink-2">{whereOf(a.room, a.floor)}</span> },
-    { key: "wo", label: "Work order", w: "6rem", className: "num", render: (a) => (a.wo ? <LinkButton aria-label={`Open ${a.wo} in the work-order register`} onClick={(e) => { e.stopPropagation(); openWo(a.wo!); }}>{a.wo}</LinkButton> : <span className="text-ink-3">—</span>) },
+  const cols: Column<Alarm>[] = [
+    { key: "p", label: "", width: "1.8rem", render: (a) => <PriorityMark priority={a.priority} px={13} /> },
+    { key: "t", label: "Since", width: "7rem", className: "num", render: (a) => dateTime(a.activeAt) },
+    { key: "age", label: "Open", width: "max(4.2rem, 60px)", className: "num text-ink-3", render: (a) => ago(a.activeAt, now) },
+    { key: "sys", label: "System", width: "max(5.4rem, 66px)", render: (a) => <span className="micro">{sysLbl(a.system)}</span> },
+    { key: "msg", label: "Item", width: "minmax(0,1.3fr)", render: (a) => <span className={cx("truncate", isUnack(a) && "font-semibold")}>{a.message}</span> },
+    { key: "dev", label: "Device", width: "6.5rem", className: "num", render: (a) => tagOf(a.device) },
+    { key: "loc", label: "Location", width: "minmax(0,1fr)", render: (a) => <span className="truncate text-ink-2">{whereOf(a.room, a.floor)}</span> },
+    { key: "wo", label: "Work order", width: "6rem", className: "num", render: (a) => (a.wo ? <LinkButton aria-label={`Open ${a.wo} in the work-order register`} onClick={(e) => { e.stopPropagation(); openWo(a.wo!); }}>{a.wo}</LinkButton> : <span className="text-ink-3">—</span>) },
   ];
   const f = rows.find((a) => a.id === focus) ?? null;
   const open = rows.filter((a) => !a.wo);
@@ -93,11 +92,11 @@ function MaintenanceQueue({ tabs, toggle, openWo }: { tabs: ReactNode; toggle: R
       <div className="flex flex-none flex-wrap items-center gap-2">
         {tabs}
         {toggle}
-        <FilterChips<"all" | SystemId> value={sys} onChange={setSys} options={[{ v: "all", label: "All systems", n: all.length }, ...systems.map((s) => ({ v: s, label: sysLbl(s), n: all.filter((a) => a.system === s).length }))]} />
+        <FilterChips<"all" | SystemId> value={sys} onChange={setSys} options={[{ value: "all", label: "All systems", count: all.length }, ...systems.map((s) => ({ value: s, label: sysLbl(s), count: all.filter((a) => a.system === s).length }))]} />
         <span className="h-5 w-px bg-line" />
-        <FilterChips<MF> value={mf} onChange={setMf} options={[{ v: "all", label: "All" }, { v: "open", label: "Needs a work order", n: all.filter((a) => !a.wo).length }, { v: "wo", label: "Work order raised", n: all.filter((a) => a.wo).length }]} />
+        <FilterChips<MF> value={mf} onChange={setMf} options={[{ value: "all", label: "All" }, { value: "open", label: "Needs a work order", count: all.filter((a) => !a.wo).length }, { value: "wo", label: "Work order raised", count: all.filter((a) => a.wo).length }]} />
       </div>
-      <PagedTable label="Maintenance queue" rows={rows} cols={cols} rowKey={(a) => a.id} selected={focus} onRow={(a) => setFocus(a.id)} empty="Nothing waiting for maintenance" footer={
+      <DataTable label="Maintenance queue" rows={rows} columns={cols} rowKey={(a) => a.id} selected={focus} onSelect={(a) => setFocus(a.id)} empty="Nothing waiting for maintenance" footer={
         <div className="flex min-w-0 items-center gap-1.5">
           <Button icon={ClipboardList} disabled={!canAck || busy || !open.length} onClick={() => void order(open)} hint="One work order per item, sent to the maintenance desk" reason={!canAck ? "Your role cannot acknowledge" : undefined}>Raise work orders ({open.length})</Button>
           <Button disabled={!canAck || !rows.some(isUnack)} onClick={() => ackAlarms(rows.filter(isUnack).map((a) => a.id))} hint="Mark as seen without a work order" reason={!canAck ? "Your role cannot acknowledge" : undefined}>Mark all shown seen ({rows.filter(isUnack).length})</Button>
@@ -232,14 +231,14 @@ export function OverridesTab({ tabs }: { tabs: ReactNode }) {
   const [focus, setFocus] = useState<string | null>(null);
   const rows = all.filter((o) => kf === "all" || o.kind === kf);
   const now = simNow();
-  const cols: Col<Override>[] = [
-    { key: "k", label: "Type", w: "8rem", render: (o) => <span className="micro">{KIND_LABEL[o.kind]}</span> },
-    { key: "sys", label: "System", w: "max(5.4rem, 66px)", render: (o) => <span className="micro">{sysLbl(o.system)}</span> },
-    { key: "w", label: "Override", w: "minmax(0,1.3fr)", render: (o) => <span className="truncate font-medium">{o.what}</span> },
-    { key: "loc", label: "Where", w: "minmax(0,1fr)", render: (o) => <span className="truncate text-ink-2">{o.where}</span> },
-    { key: "since", label: "For", w: "max(4.6rem, 60px)", className: "num text-ink-3", render: (o) => (o.since ? ago(o.since, now) : "—") },
-    { key: "by", label: "By", w: "6rem", render: (o) => <span className="text-ink-2">{o.by ?? "—"}</span> },
-    { key: "act", label: "", w: "9rem", render: (o) => <OverrideAction o={o} onRun={() => setFocus(o.key)} /> },
+  const cols: Column<Override>[] = [
+    { key: "k", label: "Type", width: "8rem", render: (o) => <span className="micro">{KIND_LABEL[o.kind]}</span> },
+    { key: "sys", label: "System", width: "max(5.4rem, 66px)", render: (o) => <span className="micro">{sysLbl(o.system)}</span> },
+    { key: "w", label: "Override", width: "minmax(0,1.3fr)", render: (o) => <span className="truncate font-medium">{o.what}</span> },
+    { key: "loc", label: "Where", width: "minmax(0,1fr)", render: (o) => <span className="truncate text-ink-2">{o.where}</span> },
+    { key: "since", label: "For", width: "max(4.6rem, 60px)", className: "num text-ink-3", render: (o) => (o.since ? ago(o.since, now) : "—") },
+    { key: "by", label: "By", width: "6rem", render: (o) => <span className="text-ink-2">{o.by ?? "—"}</span> },
+    { key: "act", label: "", width: "9rem", render: (o) => <OverrideAction o={o} onRun={() => setFocus(o.key)} /> },
   ];
   const f = rows.find((o) => o.key === focus) ?? null;
   return (
@@ -272,9 +271,9 @@ export function OverridesTab({ tabs }: { tabs: ReactNode }) {
     }>
       <div className="flex flex-none flex-wrap items-center gap-2">
         {tabs}
-        <FilterChips<OF> value={kf} onChange={setKf} options={[{ v: "all", label: "All", n: all.length }, ...(Object.keys(KIND_LABEL) as Override["kind"][]).map((k) => ({ v: k, label: KIND_LABEL[k], n: all.filter((o) => o.kind === k).length }))]} />
+        <FilterChips<OF> value={kf} onChange={setKf} options={[{ value: "all", label: "All", count: all.length }, ...(Object.keys(KIND_LABEL) as Override["kind"][]).map((k) => ({ value: k, label: KIND_LABEL[k], count: all.filter((o) => o.kind === k).length }))]} />
       </div>
-      <PagedTable label="Overrides" rows={rows} cols={cols} rowKey={(o) => o.key} selected={focus} onRow={(o) => setFocus(o.key)} empty={<span className="flex items-center gap-2"><ShieldCheck className="ic" aria-hidden /> Nothing overridden: every system is under automatic control</span>} />
+      <DataTable label="Overrides" rows={rows} columns={cols} rowKey={(o) => o.key} selected={focus} onSelect={(o) => setFocus(o.key)} empty={<span className="flex items-center gap-2"><ShieldCheck className="ic" aria-hidden /> Nothing overridden: every system is under automatic control</span>} />
     </WsLayout>
   );
 }

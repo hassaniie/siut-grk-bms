@@ -2,7 +2,7 @@
 // Inputs (design system cards): SegmentedControl, Switch, Checkbox, Radio, TextField, Select, Stepper, Slider,
 // DateRangePicker. Controls bound to a plant point take `point` and write through the gateway; they show the requested
 // value as pending until the gateway confirms or refuses it.
-import { Calendar as CalendarIcon, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Minus, Plus, Search, type LucideIcon } from "lucide-react";
+import { Calendar as CalendarIcon, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Minus, Plus, Power, Search, type LucideIcon } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithRef, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { writePoint } from "@/data/commands";
@@ -22,8 +22,8 @@ export interface SegOption<T extends string = string> {
   disabled?: boolean | string;
 }
 export interface SegmentedControlProps<T extends string = string> {
-  /** the group's accessible name ("Mode") */
-  label: string;
+  /** the group's accessible name ("Mode"); bound to a point, it defaults to the point's name */
+  label?: string;
   value?: T;
   options?: SegOption<T>[];
   onChange?: (v: T) => void;
@@ -45,6 +45,7 @@ export interface SegmentedControlProps<T extends string = string> {
 export function SegmentedControl<T extends string = string>({ label, value, options, onChange, size = "md", fill, point, labels, disabled, reason, iconLabels, className }: SegmentedControlProps<T>) {
   const pc = usePointControl(point);
   const bound = Boolean(point);
+  label ??= pc.def?.name ?? "";
   const opts: SegOption<T>[] = options ?? ((pc.def?.enum ?? []) as T[]).map((v) => ({ value: v, label: labels?.[v] ?? v }));
   const current = bound ? (String(pc.value ?? "") as T) : value;
   const off = Boolean(disabled) || (bound && !pc.writable);
@@ -117,8 +118,9 @@ export function SegmentedControl<T extends string = string>({ label, value, opti
 
 // ---------------------------------------------------------------- Switch
 export interface SwitchProps {
-  /** visible label (showLabel) or the aria-label when the row already names it */
-  label: string;
+  /** visible label (showLabel) or the aria-label when the row already names it; bound to a point, it defaults to the
+   * point's name */
+  label?: string;
   checked?: boolean;
   onChange?: (v: boolean) => void;
   showLabel?: boolean;
@@ -131,6 +133,7 @@ export interface SwitchProps {
 
 export function Switch({ label, checked, onChange, showLabel = false, point, disabled, reason, className }: SwitchProps) {
   const pc = usePointControl(point);
+  label ??= pc.def?.name ?? "";
   const bound = Boolean(point);
   const waiting = bound && pc.pending !== undefined;
   const on = bound ? Boolean(waiting ? pc.pending : pc.value) : Boolean(checked);
@@ -161,6 +164,28 @@ export function Switch({ label, checked, onChange, showLabel = false, point, dis
     sw
   );
   return off && why ? <Tooltip content={why}>{body}</Tooltip> : body;
+}
+
+// ---------------------------------------------------------------- PowerButton
+/** Round on/off button bound to a writable point (IconButton, power look): pressed while on, a spinner while the
+ * command is in flight, and the reason in its tooltip when it can't be used. */
+export function PowerButton({ point }: { point: string }) {
+  const pc = usePointControl(point);
+  const waiting = pc.pending !== undefined;
+  const on = Boolean(waiting ? pc.pending : pc.value);
+  return (
+    <IconButton
+      icon={Power}
+      size="lg"
+      className="icon-btn-power"
+      label={on ? "Switch off" : "Switch on"}
+      pressed={on}
+      loading={waiting}
+      disabled={!pc.writable || pc.quality === "bad"}
+      reason={pc.reason}
+      onClick={() => pc.write(!on)}
+    />
+  );
 }
 
 // ---------------------------------------------------------------- Checkbox and Radio
@@ -591,7 +616,8 @@ export function Stepper({ point, value, onChange, label, step = 0.5, min, max, d
 
 // ---------------------------------------------------------------- Slider
 export interface SliderProps {
-  label: string;
+  /** the accessible name; bound to a point, it defaults to the point's name ("Level" without one) */
+  label?: string;
   /** binds to a writable point; writes when released */
   point?: string;
   value?: number;
@@ -609,6 +635,7 @@ export interface SliderProps {
 
 export function Slider({ label, point, value, onChange, onCommit, min, max, step = 1, unit = "%", disabled, reason, className }: SliderProps) {
   const pc = usePointControl(point);
+  label ??= pc.def?.name ?? "Level";
   const bound = Boolean(point);
   const lo = min ?? pc.def?.min ?? 0;
   const hi = max ?? pc.def?.max ?? 100;

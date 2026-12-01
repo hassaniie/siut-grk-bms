@@ -14,9 +14,8 @@ import { api, gatewayUrl } from "@/data/gateway";
 import { simNow, useLive } from "@/data/live";
 import { ago, dateTime } from "@/lib/format";
 import { useView } from "@/state/view";
-import { PageDots, PriorityMark, Seg, usePaged } from "@/ui/primitives";
-import { FilterChips, Kv, PagedTable, RailCard, textTone, useApi, WsLayout, type Col } from "../kit";
-import { Button, Checkbox, cx, IconButton, LinkButton, Select, TextField } from "@/ui";
+import { RailCard, textTone, useApi, WsLayout } from "../kit";
+import { Button, Checkbox, type Column, cx, DataTable, FilterChips, IconButton, Kv, LinkButton, PageDots, PriorityMark, SegmentedControl, Select, TextField, usePaged } from "@/ui";
 
 interface WoList { open: WorkOrder[]; closed: WorkOrder[]; teams: string[]; cmms: boolean }
 const STATUS_LABEL: Record<WoStatus, string> = { open: "Open", "in-progress": "In progress", "on-hold": "On hold", done: "Done", cancelled: "Cancelled" };
@@ -83,15 +82,15 @@ export function WorkOrdersView({ tabs, toggle, initial }: { tabs: ReactNode; tog
   const rows = all.filter((w) => inStatus(w) && (team === "all" || w.team === team));
   const teams = [...new Set(all.filter(inStatus).map((w) => w.team))].sort();
   const count = (f: (w: WorkOrder) => boolean) => all.filter(f).length;
-  const cols: Col<WorkOrder>[] = [
-    { key: "p", label: "", w: "1.8rem", render: (w) => <PriorityMark p={w.priority} size={13} /> },
-    { key: "id", label: "Order", w: "max(5.6rem, 76px)", className: "num", render: (w) => w.id.replace("DEMO-", "D-") },
-    { key: "title", label: "Work", w: "minmax(0,1.4fr)", render: (w) => <span className={cx("truncate", w.status === "open" && "font-semibold")}>{w.title}</span> },
-    { key: "loc", label: "Where", w: "minmax(0,1fr)", render: (w) => <span className="truncate text-ink-2">{[tagOf(w.device), whereOf(w)].filter(Boolean).join(" · ")}</span> },
-    { key: "team", label: "Team", w: "max(6.5rem, 84px)", render: (w) => <span className="truncate">{w.team}</span> },
-    { key: "who", label: "Assigned", w: "max(6.5rem, 84px)", render: (w) => <span className="truncate text-ink-2">{w.assignee ?? "—"}</span> },
-    { key: "st", label: "Status", w: "max(6.6rem, 88px)", render: (w) => <StatusChip w={w} now={now} /> },
-    { key: "due", label: sf === "closed" ? "Closed" : "Due", w: "max(6.4rem, 84px)", className: "num", render: (w) => <span className={overdue(w, now) ? textTone(P3) : isClosed(w) ? "text-ink-3" : undefined}>{dueText(w, now)}</span> },
+  const cols: Column<WorkOrder>[] = [
+    { key: "p", label: "", width: "1.8rem", render: (w) => <PriorityMark priority={w.priority} px={13} /> },
+    { key: "id", label: "Order", width: "max(5.6rem, 76px)", className: "num", render: (w) => w.id.replace("DEMO-", "D-") },
+    { key: "title", label: "Work", width: "minmax(0,1.4fr)", render: (w) => <span className={cx("truncate", w.status === "open" && "font-semibold")}>{w.title}</span> },
+    { key: "loc", label: "Where", width: "minmax(0,1fr)", render: (w) => <span className="truncate text-ink-2">{[tagOf(w.device), whereOf(w)].filter(Boolean).join(" · ")}</span> },
+    { key: "team", label: "Team", width: "max(6.5rem, 84px)", render: (w) => <span className="truncate">{w.team}</span> },
+    { key: "who", label: "Assigned", width: "max(6.5rem, 84px)", render: (w) => <span className="truncate text-ink-2">{w.assignee ?? "—"}</span> },
+    { key: "st", label: "Status", width: "max(6.6rem, 88px)", render: (w) => <StatusChip w={w} now={now} /> },
+    { key: "due", label: sf === "closed" ? "Closed" : "Due", width: "max(6.4rem, 84px)", className: "num", render: (w) => <span className={overdue(w, now) ? textTone(P3) : isClosed(w) ? "text-ink-3" : undefined}>{dueText(w, now)}</span> },
   ];
   const focus = all.find((w) => w.id === sel) ?? null;
   return (
@@ -103,18 +102,18 @@ export function WorkOrdersView({ tabs, toggle, initial }: { tabs: ReactNode; tog
         {tabs}
         {toggle}
         <FilterChips<SF> value={sf} onChange={setSf} options={[
-          { v: "active", label: "Active", n: count((w) => !isClosed(w)) }, { v: "open", label: "Open", n: count((w) => w.status === "open") },
-          { v: "in-progress", label: "In progress", n: count((w) => w.status === "in-progress") }, { v: "on-hold", label: "On hold", n: count((w) => w.status === "on-hold") },
-          { v: "closed", label: "Closed" },
+          { value: "active", label: "Active", count: count((w) => !isClosed(w)) }, { value: "open", label: "Open", count: count((w) => w.status === "open") },
+          { value: "in-progress", label: "In progress", count: count((w) => w.status === "in-progress") }, { value: "on-hold", label: "On hold", count: count((w) => w.status === "on-hold") },
+          { value: "closed", label: "Closed" },
         ]} />
         {teams.length > 1 && (
           <>
             <span className="h-5 w-px bg-line" />
-            <FilterChips<string> value={teams.includes(team) ? team : "all"} onChange={setTeam} options={[{ v: "all", label: "All teams" }, ...teams.map((t) => ({ v: t, label: t, n: all.filter((w) => inStatus(w) && w.team === t).length }))]} />
+            <FilterChips<string> value={teams.includes(team) ? team : "all"} onChange={setTeam} options={[{ value: "all", label: "All teams" }, ...teams.map((t) => ({ value: t, label: t, count: all.filter((w) => inStatus(w) && w.team === t).length }))]} />
           </>
         )}
       </div>
-      <PagedTable label="Work orders" rows={rows} cols={cols} rowKey={(w) => w.id} selected={sel} onRow={(w) => { setSel(w.id); setCreating(false); }} empty={loading && !data ? "Loading…" : sf === "closed" ? "No closed work orders" : "No work orders waiting"} footer={
+      <DataTable label="Work orders" rows={rows} columns={cols} rowKey={(w) => w.id} selected={sel} onSelect={(w) => { setSel(w.id); setCreating(false); }} empty={loading && !data ? "Loading…" : sf === "closed" ? "No closed work orders" : "No work orders waiting"} footer={
         <div className={cx("flex min-w-0 items-center gap-1.5", note && !note.ok ? "text-p1-text" : undefined)}>
           <Button icon={Plus} disabled={!canAck} onClick={() => { setCreating(true); setSel(null); }} reason="Your role cannot acknowledge">New work order</Button>
           <Button icon={Download} onClick={() => exportCsv().then(() => setNote({ ok: true, text: "CSV saved: open and recent closed orders" }), (e: Error) => setNote({ ok: false, text: e.message }))} hint="For a CMMS import or a spreadsheet">Export CSV</Button>
@@ -196,7 +195,7 @@ function WoDetail({ w, canAck, canSup, cmms, onChanged, onClose }: { w: WorkOrde
   return (
     <RailCard title={<span className="num">{w.id}</span>} right={<span className="flex items-center gap-1.5"><StatusChip w={w} now={now} /><IconButton icon={X} size="xs" label="Close details" onClick={onClose} /></span>}>
       <div className="flex items-start gap-2">
-        <PriorityMark p={w.priority} size={15} />
+        <PriorityMark priority={w.priority} px={15} />
         <div className="min-w-0">
           <div className="text-sm font-medium leading-snug">{w.title}</div>
           <div className="micro">{PRIORITY_LABEL[w.priority]} · {w.team}{w.code ? ` · ${w.code}` : ""}</div>
@@ -236,7 +235,7 @@ function WoDetail({ w, canAck, canSup, cmms, onChanged, onClose }: { w: WorkOrde
           </div>
         ))}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </RailCard>
   );
 }
@@ -273,7 +272,7 @@ function NewWoForm({ teams, onDone }: { teams: string[]; onDone: (w?: WorkOrder)
       <form className="flex min-h-0 flex-1 flex-col gap-2" onSubmit={submit}>
         <TextField label="What needs doing" size="lg" value={title} maxLength={160} required minLength={3} placeholder="e.g. Door closer broken, isolation room 1" autoFocus onChange={setTitle} />
         <span className="micro">Priority · {PRIORITY_LABEL[Number(p) as Priority].toLowerCase()}, due within {({ "1": "4 hours", "2": "a day", "3": "3 days", "4": "a week" } as const)[p]}</span>
-        <Seg label="Priority" value={p} onChange={setP} options={(["1", "2", "3", "4"] as const).map((v) => ({ v, label: `P${v}` }))} />
+        <SegmentedControl label="Priority" value={p} onChange={setP} options={(["1", "2", "3", "4"] as const).map((v) => ({ value: v, label: `P${v}` }))} />
         <Select label="Team" value={team} onChange={(t) => t && setTeam(t)} options={teams.map((t) => ({ value: t, label: t }))} />
         <span className="micro">Location</span>
         {target ? (

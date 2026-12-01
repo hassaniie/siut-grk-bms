@@ -7,9 +7,8 @@ import { toast, useCan } from "@/data/commands";
 import { api } from "@/data/gateway";
 import { simNow } from "@/data/live";
 import { pkt } from "@/lib/format";
-import { PageDots, Seg, Toggle, usePaged } from "@/ui/primitives";
 import { RailCard, useApi, useTick, WsLayout } from "../kit";
-import { cx, Tooltip } from "@/ui";
+import { cx, PageDots, SegmentedControl, Switch, Tooltip, usePaged } from "@/ui";
 
 const DAYS = [1, 2, 3, 4, 5, 6, 0];
 const DAY_LBL = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -62,17 +61,17 @@ export function ScheduleWorkspace({ system }: { system: string }) {
                 <div className="truncate text-2xs text-ink-3">{daysText(s.days)} · {s.time}{s.end ? `–${s.end}` : ""} · {SYSTEM_BY_ID[s.system]?.short}</div>
                 <div className="truncate text-2xs text-ink-3">{actionText(s)} · {s.target}</div>
               </div>
-              <Toggle on={s.enabled} disabled={!canSup} onChange={(v) => toggle(s, v)} label={`Enable ${s.title}`} />
+              <Switch checked={s.enabled} disabled={!canSup} onChange={(v) => toggle(s, v)} label={`Enable ${s.title}`} />
             </div>
           ))}
         </div>
-        <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+        <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
         {!canSup && <div className="text-2xs text-ink-3">Supervisors can enable or disable schedules.</div>}
       </RailCard>
     }>
       <div className="flex flex-none flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span className="micro">Week view · {scope === "all" ? "all systems" : sysName} · sunrise/sunset ≈ 06:45 / 17:20</span>
-        <Seg label="Schedule scope" value={scope} onChange={setScope} options={[{ v: "sys", label: sysName }, { v: "all", label: "All systems" }]} />
+        <SegmentedControl label="Schedule scope" value={scope} onChange={setScope} options={[{ value: "sys", label: sysName }, { value: "all", label: "All systems" }]} />
       </div>
       <div className="panel flex min-h-0 flex-1 flex-col p-2">
         <div className="grid flex-none grid-cols-[2.6rem_repeat(7,minmax(0,1fr))]">

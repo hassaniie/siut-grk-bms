@@ -7,8 +7,7 @@ import type { FloorId, Priority } from "@bms/shared";
 import { ROOMS } from "@/data/building";
 import { useLive } from "@/data/live";
 import { useView } from "@/state/view";
-import { cx } from "@/ui";
-import { PriorityMark } from "@/ui/primitives";
+import { cx, PriorityMark } from "@/ui";
 import { CUT, floorAnim, interiorMode } from "./floorState";
 import { H, X, Z } from "./geo";
 import type { Palette3D } from "./palette";
@@ -59,7 +58,7 @@ function FloorBadge({ f, counts, hot, show }: { f: BF; counts: Partial<Record<Pr
           className={cx("touch-hit flex items-center gap-1.5 whitespace-nowrap rounded-xs border border-line-2 px-2 py-1 text-2xs font-semibold tracking-wider shadow-elev-2 transition-colors", hot ? "bg-ink text-ink-inv" : "bg-panel-2 text-ink")}
         >
           {f}
-          {top && <PriorityMark p={top} size={12} />}
+          {top && <PriorityMark priority={top} px={12} />}
         </button>
       </Html>
     </group>

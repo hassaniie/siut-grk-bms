@@ -11,9 +11,8 @@ import { simNow, useLive } from "@/data/live";
 import { useSession } from "@/data/session";
 import { tags } from "@/data/tags";
 import { dateTime, pkt } from "@/lib/format";
-import { Empty, Seg } from "@/ui/primitives";
-import { PagedTable, RailCard, WsLayout, type Col } from "../kit";
-import { Button, Tile } from "@/ui";
+import { RailCard, WsLayout } from "../kit";
+import { Button, type Column, DataTable, EmptyState, SegmentedControl, Tile } from "@/ui";
 
 type Rng = "today" | "7d" | "30d" | "month";
 type Cell = string | number;
@@ -199,7 +198,7 @@ export function ReportsWorkspace() {
     } finally { setBusy(""); }
   };
   const rowsI = (data?.rows ?? []).map((r, i) => ({ i, r }));
-  const cols: Col<{ i: number; r: Cell[] }>[] = (data?.columns ?? []).map((c, i) => ({ key: String(i), label: c, w: i === 0 ? "minmax(7rem,1fr)" : c.length > 12 || ["Message", "Event", "Location", "Space", "Room"].includes(c) ? "minmax(0,1.6fr)" : "minmax(0,1fr)", render: (x) => String(x.r[i] ?? "") }));
+  const cols: Column<{ i: number; r: Cell[] }>[] = (data?.columns ?? []).map((c, i) => ({ key: String(i), label: c, width: i === 0 ? "minmax(7rem,1fr)" : c.length > 12 || ["Message", "Event", "Location", "Space", "Room"].includes(c) ? "minmax(0,1.6fr)" : "minmax(0,1fr)", render: (x) => String(x.r[i] ?? "") }));
   return (
     <WsLayout rail={
       <RailCard title="Reports">
@@ -219,14 +218,14 @@ export function ReportsWorkspace() {
           <div className="text-sm font-medium">{def.title}</div>
           <div className="truncate text-2xs text-ink-3">{def.snapshot ? "Snapshot of live values" : win.text} · {data ? `${data.rows.length.toLocaleString()} rows` : "…"}</div>
         </div>
-        {!def.snapshot && <Seg label="Report period" value={rng} onChange={setRng} options={[{ v: "today", label: "Today" }, { v: "7d", label: "7 days" }, { v: "30d", label: "30 days" }, { v: "month", label: "This month" }]} />}
+        {!def.snapshot && <SegmentedControl label="Report period" value={rng} onChange={setRng} options={[{ value: "today", label: "Today" }, { value: "7d", label: "7 days" }, { value: "30d", label: "30 days" }, { value: "month", label: "This month" }]} />}
         <Button icon={FileDown} disabled={!allowed || !data || busy !== ""} onClick={() => run("pdf")}>{busy === "pdf" ? "Building…" : "PDF"}</Button>
         <Button icon={FileSpreadsheet} disabled={!allowed || !data || busy !== ""} onClick={() => run("xlsx")}>{busy === "xlsx" ? "Building…" : "Excel"}</Button>
       </div>
       {data?.summary && <div className="flex flex-none flex-wrap gap-x-5 gap-y-1 text-xs">{data.summary.map(([k, v]) => <span key={k}><span className="micro">{k}</span> <span className="num ml-1">{v}</span></span>)}</div>}
       {!allowed && <div className="flex-none text-xs text-p3-text">Your role can view but not export reports.</div>}
       <div className="panel flex min-h-0 flex-1 flex-col p-2">
-        {loading && !data ? <Empty>Preparing report…</Empty> : data ? <PagedTable label={def.title} rows={rowsI} cols={cols} rowKey={(x) => String(x.i)} dense empty="No records for this period" /> : <Empty>No data</Empty>}
+        {loading && !data ? <EmptyState variant="text">Preparing report…</EmptyState> : data ? <DataTable label={def.title} rows={rowsI} columns={cols} rowKey={(x) => String(x.i)} dense empty="No records for this period" /> : <EmptyState variant="text">No data</EmptyState>}
       </div>
     </WsLayout>
   );

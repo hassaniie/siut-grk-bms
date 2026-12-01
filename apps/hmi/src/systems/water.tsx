@@ -8,12 +8,10 @@ import { useLive } from "@/data/live";
 import { tags, useStr, useTagVersion } from "@/data/tags";
 import { fmt } from "@/lib/format";
 import { useView } from "@/state/view";
-import { Bar, Card, Empty, Stat } from "@/ui/primitives";
-import { PointSeg, PointToggle } from "./controls";
 import { DiagramFrame, DText, useDiagramScale } from "./diagram";
-import { AnalogBar, EventsPaged, FillSpark, Kv, Led, openWs, RailCard, StateChip, WsLaunch, WsLayout, textTone } from "./kit";
+import { EventsPaged, openWs, RailCard, WsLaunch, WsLayout, textTone } from "./kit";
 import { AlarmMiniList, ContextShell, DeviceHeaderSub, LocateButton, Section } from "./shared";
-import { Button, cx, LinkButton, ListRow, textClass, Tooltip } from "@/ui";
+import { AnalogBar, Bar, Button, Card, cx, EmptyState, Kv, Led, LinkButton, ListRow, SegmentedControl, Sparkline, Stat, StateChip, Switch, textClass, Tooltip } from "@/ui";
 
 const ID = {
   ugt1: "SITE.WH1.WT.UGT1", ugt2: "SITE.WH2.WT.UGT2", oh: "RF.BMW.WT.OHWT",
@@ -56,8 +54,8 @@ function PumpControls({ id }: { id: string }) {
   const st = useStr(`${id}.status`);
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between text-xs"><span className="text-ink-3">Run (switches to manual)</span><PointToggle id={`${id}.run`} /></div>
-      <div className="flex items-center justify-between text-xs"><span className="text-ink-3">Mode</span><PointSeg id={`${id}.mode`} /></div>
+      <div className="flex items-center justify-between text-xs"><span className="text-ink-3">Run (switches to manual)</span><Switch point={`${id}.run`} /></div>
+      <div className="flex items-center justify-between text-xs"><span className="text-ink-3">Mode</span><SegmentedControl point={`${id}.mode`} /></div>
       {st === "tripped" && <Button icon={RotateCcw} disabled={!canOp} onClick={() => deviceAction(id, "resetTrip", {}, `${id.split(".").pop()} · reset overload`)} reason="Your role cannot operate the plant">Reset overload trip</Button>}
     </div>
   );
@@ -117,8 +115,8 @@ function PumpsCard() {
           <ListRow key={p} className="h-10">
             <LinkButton className="w-12 shrink-0 font-semibold" onClick={() => selectId(p)}>{i ? "P-02" : "P-01"}</LinkButton>
             <span className="min-w-0 flex-1"><span className="block text-ink-3">{i ? "standby" : "duty"} · {s(p, "mode")}</span><span className="num block">{fmt(n(p, "flow"), 0)} L/min · {fmt(n(p, "kw"), 1)} kW</span></span>
-            {st === "tripped" ? <StateChip s="tripped" /> : <span className="micro">{st}</span>}
-            <PointToggle id={`${p}.run`} />
+            {st === "tripped" ? <StateChip state="tripped" /> : <span className="micro">{st}</span>}
+            <Switch point={`${p}.run`} />
           </ListRow>
         );
       })}
@@ -144,9 +142,9 @@ function RoCard({ className }: { className?: string }) {
   useTagVersion(1000);
   return (
     <Card title="RO plant · dialysis water" className={className} fit onExpand={() => selectId(ID.ro)}>
-      <div className="flex items-center justify-between"><StateChip s={s(ID.ro, "status")} /><span className="num text-xs">{fmt(n(ID.ro, "permeate"), 0)} L/h permeate</span></div>
+      <div className="flex items-center justify-between"><StateChip state={s(ID.ro, "status")} /><span className="num text-xs">{fmt(n(ID.ro, "permeate"), 0)} L/h permeate</span></div>
       <div className="mt-2 comfortable:mt-1"><AnalogBar value={n(ID.ro, "cond")} max={30} alm={20} unit="µS/cm" decimals={1} /></div>
-      <div className="mt-1 comfortable:mt-0.5"><FillSpark id={`${ID.ro}.cond`} hours={12} h={28} color="var(--water)" /></div>
+      <div className="mt-1 comfortable:mt-0.5"><Sparkline point={`${ID.ro}.cond`} hours={12} height={28} color="var(--water)" /></div>
       <div className="text-2xs text-ink-3">Product-water conductivity, 12 h · alarm at 20 µS/cm for dialysis water</div>
     </Card>
   );
@@ -182,7 +180,7 @@ export function WaterHome() {
             <LinkButton className="w-10 font-semibold" onClick={() => selectId(v.id)}>{v.label}</LinkButton>
             <span className="min-w-0 flex-1 truncate text-ink-3">{v.name}</span>
             <span className="micro">{s(v.id, "status")}</span>
-            <PointToggle id={`${v.id}.open`} />
+            <Switch point={`${v.id}.open`} />
           </ListRow>
         ))}
       </Section>
@@ -217,14 +215,14 @@ export function WaterDevice({ d }: { d: DeviceDef }) {
           <TankGauge id={id} h={8} />
           <Kv label="Forecast">{etaOf(id) !== null ? <span className="text-p3-text">low-low in about {etaText(etaOf(id)!)}</span> : "Not falling"}</Kv>
           <div className="flex gap-4"><Led on={tags.bool(`${id}.lshh`)} color="var(--p2)" label="Level switch HH" /><Led on={tags.bool(`${id}.lsll`)} color="var(--p2)" label="Level switch LL" /></div>
-          <Section title="Level · 24 h"><FillSpark id={`${id}.level`} hours={24} h={40} color="var(--water)" /></Section>
+          <Section title="Level · 24 h"><Sparkline point={`${id}.level`} hours={24} height={40} color="var(--water)" /></Section>
           <div className="text-2xs text-ink-3">Alarms: HH ≥ 110 % · H ≥ 95 % · L ≤ 20 % · LL ≤ 10 % (FRS)</div>
         </>
       ));
     case "pump":
       return shell(`Transfer pump · ${(d.meta as { kw?: number })?.kw} kW · ${(d.meta as { role?: string })?.role}`, (
         <>
-          <div className="flex items-center justify-between"><span className="big num text-display">{fmt(n(id, "flow"), 0)}<span className="text-base text-ink-3"> L/min</span></span><StateChip s={s(id, "status")} /></div>
+          <div className="flex items-center justify-between"><span className="big num text-display">{fmt(n(id, "flow"), 0)}<span className="text-base text-ink-3"> L/min</span></span><StateChip state={s(id, "status")} /></div>
           <PumpControls id={id} />
           <Section title="Pump"><Kv label="Power">{fmt(n(id, "kw"), 1)} kW</Kv><Kv label="Running hours">{fmt(n(id, "hours"), 0)} h</Kv></Section>
         </>
@@ -232,7 +230,7 @@ export function WaterDevice({ d }: { d: DeviceDef }) {
     case "valve":
       return shell("Motorised valve", (
         <>
-          <div className="flex items-center justify-between"><StateChip s={s(id, "status")} className="h-[max(24px,1.75rem)] px-2.5 text-xs" /><PointToggle id={`${id}.open`} /></div>
+          <div className="flex items-center justify-between"><StateChip state={s(id, "status")} className="h-[max(24px,1.75rem)] px-2.5 text-xs" /><Switch point={`${id}.open`} /></div>
           <div className="text-xs text-ink-3">{VALVES.find((v) => v.id === id)?.name}</div>
         </>
       ));
@@ -241,7 +239,7 @@ export function WaterDevice({ d }: { d: DeviceDef }) {
         <>
           <div className="big num text-display-lg">{fmt(n(id, "flow"), 0)}<span className="text-base text-ink-3"> L/min</span></div>
           <Section title="Totals"><Kv label="Today">{fmt(n(id, "today") / 1000, 2)} m³</Kv><Kv label="Totaliser">{fmt(n(id, "total"), 1)} m³</Kv></Section>
-          <Section title="Flow · 24 h"><FillSpark id={`${id}.flow`} hours={24} h={40} color="var(--water)" /></Section>
+          <Section title="Flow · 24 h"><Sparkline point={`${id}.flow`} hours={24} height={40} color="var(--water)" /></Section>
         </>
       ));
     case "ptx":
@@ -249,15 +247,15 @@ export function WaterDevice({ d }: { d: DeviceDef }) {
         <>
           <AnalogBar value={n(id, "bar")} max={4} pre={undefined} alm={undefined} unit="bar" decimals={2} />
           <div className="text-2xs text-ink-3">Low-pressure alarm below 1.5 bar</div>
-          <Section title="Pressure · 24 h"><FillSpark id={`${id}.bar`} hours={24} h={40} /></Section>
+          <Section title="Pressure · 24 h"><Sparkline point={`${id}.bar`} hours={24} height={40} /></Section>
         </>
       ));
     default:
       return shell("Reverse osmosis · 2 stage · 2 m³/h", (
         <>
-          <div className="flex items-center justify-between"><StateChip s={s(id, "status")} className="h-[max(24px,1.75rem)] px-2.5 text-xs" /><span className="num text-sm">{fmt(n(id, "permeate"), 0)} L/h</span></div>
+          <div className="flex items-center justify-between"><StateChip state={s(id, "status")} className="h-[max(24px,1.75rem)] px-2.5 text-xs" /><span className="num text-sm">{fmt(n(id, "permeate"), 0)} L/h</span></div>
           <Section title="Permeate conductivity"><AnalogBar value={n(id, "cond")} max={30} alm={20} unit="µS/cm" decimals={1} /></Section>
-          <Section title="Conductivity · 24 h"><FillSpark id={`${id}.cond`} hours={24} h={40} /></Section>
+          <Section title="Conductivity · 24 h"><Sparkline point={`${id}.cond`} hours={24} height={40} /></Section>
         </>
       ));
   }
@@ -419,16 +417,16 @@ function WaterInspector({ id }: { id: string }) {
   const reg = useLive((x) => x.registry);
   useTagVersion(700);
   const d = reg?.deviceById.get(id);
-  if (!d) return <RailCard title="Inspector"><Empty>Select an element</Empty></RailCard>;
+  if (!d) return <RailCard title="Inspector"><EmptyState variant="text">Select an element</EmptyState></RailCard>;
   return (
-    <RailCard title={d.kind.toUpperCase()} right={d.kind === "pump" || d.kind === "ro" || d.kind === "valve" ? <StateChip s={s(id, "status")} /> : undefined}>
+    <RailCard title={d.kind.toUpperCase()} right={d.kind === "pump" || d.kind === "ro" || d.kind === "valve" ? <StateChip state={s(id, "status")} /> : undefined}>
       <div className="big text-display-sm">{d.tag}</div>
       <div className="text-2xs text-ink-3">{d.name}</div>
-      {d.kind === "tank" && (<><TankGauge id={id} h={6} /><div className="flex gap-3"><Led on={tags.bool(`${id}.lshh`)} color="var(--p2)" label="HH" /><Led on={tags.bool(`${id}.lsll`)} color="var(--p2)" label="LL" /></div><FillSpark id={`${id}.level`} hours={24} h={40} color="var(--water)" /></>)}
+      {d.kind === "tank" && (<><TankGauge id={id} h={6} /><div className="flex gap-3"><Led on={tags.bool(`${id}.lshh`)} color="var(--p2)" label="HH" /><Led on={tags.bool(`${id}.lsll`)} color="var(--p2)" label="LL" /></div><Sparkline point={`${id}.level`} hours={24} height={40} color="var(--water)" /></>)}
       {d.kind === "pump" && (<><Kv label="Flow">{fmt(n(id, "flow"), 0)} L/min</Kv><Kv label="Power · hours">{fmt(n(id, "kw"), 1)} kW · {fmt(n(id, "hours"), 0)} h</Kv><PumpControls id={id} /></>)}
-      {d.kind === "valve" && <div className="flex items-center justify-between text-xs"><span className="text-ink-3">Open / close</span><PointToggle id={`${id}.open`} /></div>}
-      {d.kind === "flowmeter" && (<><Kv label="Flow">{fmt(n(id, "flow"), 0)} L/min</Kv><Kv label="Today">{fmt(n(id, "today") / 1000, 2)} m³</Kv><Kv label="Totaliser">{fmt(n(id, "total"), 1)} m³</Kv><FillSpark id={`${id}.flow`} hours={24} h={40} color="var(--water)" /></>)}
-      {d.kind === "ptx" && (<><Kv label="Pressure">{fmt(n(id, "bar"), 2)} bar</Kv><FillSpark id={`${id}.bar`} hours={24} h={40} /></>)}
+      {d.kind === "valve" && <div className="flex items-center justify-between text-xs"><span className="text-ink-3">Open / close</span><Switch point={`${id}.open`} /></div>}
+      {d.kind === "flowmeter" && (<><Kv label="Flow">{fmt(n(id, "flow"), 0)} L/min</Kv><Kv label="Today">{fmt(n(id, "today") / 1000, 2)} m³</Kv><Kv label="Totaliser">{fmt(n(id, "total"), 1)} m³</Kv><Sparkline point={`${id}.flow`} hours={24} height={40} color="var(--water)" /></>)}
+      {d.kind === "ptx" && (<><Kv label="Pressure">{fmt(n(id, "bar"), 2)} bar</Kv><Sparkline point={`${id}.bar`} hours={24} height={40} /></>)}
       {d.kind === "ro" && (<><Kv label="Permeate">{fmt(n(id, "permeate"), 0)} L/h</Kv><AnalogBar value={n(id, "cond")} max={30} alm={20} unit="µS/cm" decimals={1} /></>)}
       <Button className="mt-auto" onClick={() => selectId(id)}>Details &amp; locate</Button>
     </RailCard>

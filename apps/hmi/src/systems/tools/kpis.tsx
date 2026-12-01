@@ -10,9 +10,8 @@ import { useLive } from "@/data/live";
 import { fmt } from "@/lib/format";
 import { useView } from "@/state/view";
 import { chartTheme, cssVar, EChart } from "@/ui/EChart";
-import { Seg } from "@/ui/primitives";
 import { RailCard, useApi, useTick, WsLayout } from "../kit";
-import { cx, ListRow, PriorityMark as UiPriorityMark, Tooltip } from "@/ui";
+import { cx, ListRow, PriorityMark as UiPriorityMark, SegmentedControl, Tooltip } from "@/ui";
 
 interface AlarmKpis {
   from: number;
@@ -116,7 +115,7 @@ export function KpiTab({ tabs }: { tabs: ReactNode }) {
     }>
       <div className="flex flex-none flex-wrap items-center gap-2">
         {tabs}
-        <Seg label="KPI period" value={range} onChange={setRange} options={(["24h", "7d", "30d"] as Range[]).map((r) => ({ v: r, label: RANGE_LABEL[r] }))} />
+        <SegmentedControl label="KPI period" value={range} onChange={setRange} options={(["24h", "7d", "30d"] as Range[]).map((r) => ({ value: r, label: RANGE_LABEL[r] }))} />
         {k && <span className="num text-xs text-ink-3">{k.total} alarm activations · operator alarms only</span>}
       </div>
       <div className="grid flex-none grid-cols-[repeat(auto-fit,minmax(10.5rem,1fr))] gap-2">

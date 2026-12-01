@@ -11,10 +11,9 @@ import { useLive } from "@/data/live";
 import { tags, useTagVersion } from "@/data/tags";
 import { fmt } from "@/lib/format";
 import { useView } from "@/state/view";
-import { Card, Empty, PageDots, Stat, usePaged } from "@/ui/primitives";
-import { FillSpark, Kv, openWs, RailCard, useGridPaged, WsLayout } from "./kit";
+import { openWs, RailCard, useGridPaged, WsLayout } from "./kit";
 import { AlarmMiniList, ContextShell, DeviceHeaderSub, LocateButton, Section } from "./shared";
-import { BandBar as UiBandBar, cx, LinkButton, ListRow, PriorityMark as UiPriorityMark, textClass, Tile, TONE_FILL, toneOfColor, Tooltip } from "@/ui";
+import { BandBar as UiBandBar, Card, cx, EmptyState, Kv, LinkButton, ListRow, PageDots, PriorityMark as UiPriorityMark, Sparkline, Stat, textClass, Tile, TONE_FILL, toneOfColor, Tooltip, usePaged } from "@/ui";
 
 const CODES = new Set(["HV-121", "HV-122", "HV-131", "HV-132", "HV-133", "HV-134"]);
 const P2 = "var(--p2)", P3 = "var(--p3)";
@@ -135,11 +134,11 @@ export function ClinicalCard({ className }: { className?: string }) {
   const out = list.filter((r) => r.worst).length;
   const pg = usePaged(list, 1.9, 0);
   return (
-    <Card title={`Clinical areas · ${list.length} rooms`} className={className} minRows={1} right={<span className="micro">{out ? `${out} out of band` : "all in band"}</span>} onExpand={openWs("hvac.clinical")} bodyClass="flex flex-col">
+    <Card title={`Clinical areas · ${list.length} rooms`} className={className} minRows={1} actions={<span className="micro">{out ? `${out} out of band` : "all in band"}</span>} onExpand={openWs("hvac.clinical")} bodyClass="flex flex-col">
       <div ref={pg.ref} className="min-h-0 flex-1">
-        {!list.length ? <Empty>No clinical room sensors</Empty> : pg.slice.map((r) => <CondRow key={r.room} r={r} />)}
+        {!list.length ? <EmptyState variant="text">No clinical room sensors</EmptyState> : pg.slice.map((r) => <CondRow key={r.room} r={r} />)}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </Card>
   );
 }
@@ -165,7 +164,7 @@ function RoomTile({ r }: { r: RoomCond }) {
         <BandBar label="Temp" value={r.temp} band={b.temp} scale={[14, 32]} unit="°C" tone={r.tTone} bandText={`${b.temp[0]}–${b.temp[1]}`} />
         <BandBar label="RH" value={r.rh} band={b.rh} scale={[0, 100]} unit="%" decimals={0} tone={r.hTone} bandText={`${b.rh[0]}–${b.rh[1]}`} />
       </div>
-      <div className="mt-auto">{iso ? <PressureLine r={r} /> : <FillSpark id={`${r.sensor.id}.temp`} hours={6} h={20} />}</div>
+      <div className="mt-auto">{iso ? <PressureLine r={r} /> : <Sparkline point={`${r.sensor.id}.temp`} hours={6} height={20} />}</div>
     </Tile>
   );
 }
@@ -223,7 +222,7 @@ export function ClinicalWorkspace() {
       <div ref={g.ref} className="min-h-0 flex-1">
         {g.ready && <div style={g.style}>{g.slice.map((r) => <RoomTile key={r.room} r={r} />)}</div>}
       </div>
-      <PageDots page={g.page} pages={g.pages} setPage={g.setPage} />
+      <PageDots page={g.page} pages={g.pages} onPage={g.setPage} />
     </WsLayout>
   );
 }
@@ -246,8 +245,8 @@ function EnvFace({ d }: { d: DeviceDef }) {
         <BandBar big label="Humidity" value={r.rh} band={b.rh} scale={[0, 100]} unit="%" decimals={0} tone={r.hTone} />
       </div>
       {r.issues.length > 0 && <div className="flex flex-none flex-wrap gap-1.5">{r.issues.map((i) => <Issue key={i} tone={r.worst === 2 ? P2 : P3}>{i}</Issue>)}</div>}
-      <Section title="Temperature · 6 h"><FillSpark id={`${d.id}.temp`} hours={6} h={34} /></Section>
-      <Section title="Humidity · 6 h"><FillSpark id={`${d.id}.rh`} hours={6} h={34} /></Section>
+      <Section title="Temperature · 6 h"><Sparkline point={`${d.id}.temp`} hours={6} height={34} /></Section>
+      <Section title="Humidity · 6 h"><Sparkline point={`${d.id}.rh`} hours={6} height={34} /></Section>
       <Section title="Room">
         {ahu && (
           <Kv label="Supplied by">
@@ -281,7 +280,7 @@ function DpFace({ d }: { d: DeviceDef }) {
         <Stat label="Door">{r.door ? "Open" : "Shut"}</Stat>
         <Stat label="Fan"><FanChip fan={r.fan} /></Stat>
       </div>
-      <Section title="Pressure · 1 h"><FillSpark id={`${d.id}.pa`} hours={1} h={40} /></Section>
+      <Section title="Pressure · 1 h"><Sparkline point={`${d.id}.pa`} hours={1} height={40} /></Section>
       <Section title="Room">
         <Kv label="Temperature · humidity"><LinkButton onClick={() => select(sensor)}><span className={textClass(r.tTone)}>{val(r.temp, 1)} °C</span> · <span className={textClass(r.hTone)}>{val(r.rh, 0)} %</span></LinkButton></Kv>
         <Kv label="Target">−8 Pa · alarm &gt; {limit} for 30 s</Kv>

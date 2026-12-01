@@ -10,10 +10,9 @@ import { ackAlarms, simNow, useLive } from "@/data/live";
 import { clock, dateTime } from "@/lib/format";
 import { locateIncident } from "@/shell/AlarmBanner";
 import { useView } from "@/state/view";
-import { Empty, PageDots, PriorityMark, usePaged } from "@/ui/primitives";
 import { AlarmGuidance } from "../guidance";
-import { PagedTable, RailCard, useApi, WsLayout, type Col } from "../kit";
-import { Button, cx, ListRow, PriorityMark as UiPriorityMark, TextField, Tile, Tooltip } from "@/ui";
+import { RailCard, useApi, WsLayout } from "../kit";
+import { Button, type Column, cx, DataTable, EmptyState, ListRow, PageDots, PriorityMark, PriorityMark as UiPriorityMark, TextField, Tile, Tooltip, usePaged } from "@/ui";
 
 const KIND: Record<IncidentKind, string> = { fire: "Fire alarm", power: "Power", overload: "Energy", water: "Water", hvac: "HVAC", pa: "Public address", general: "General" };
 const ENTRY: Record<IncidentEntry["kind"], string> = { alarm: "Alarm", rtn: "Cleared", ack: "Ack", automation: "Automatic", command: "Command", note: "Note", system: "System" };
@@ -35,7 +34,7 @@ export function IncidentsTab({ tabs }: { tabs: ReactNode }) {
         <IncidentDetail key={sel.id} i={sel} isOpen={open.some((x) => x.id === sel.id)} />
       ) : (
         <div className="card min-h-0 flex-1">
-          <Empty>No incidents. A priority 1 or 2 alarm opens one, and related alarms join it.</Empty>
+          <EmptyState variant="text">No incidents. A priority 1 or 2 alarm opens one, and related alarms join it.</EmptyState>
         </div>
       )}
     </WsLayout>
@@ -74,12 +73,12 @@ function IncidentDetail({ i, isOpen }: { i: Incident; isOpen: boolean }) {
         .sort((x, y) => Number(x.expected) - Number(y.expected) || y.t - x.t),
     [i, alarms],
   );
-  const cols: Col<Member>[] = [
-    { key: "p", label: "", w: "1.6rem", render: (m) => (m.a ? <PriorityMark p={m.a.priority} size={13} blink={m.a.state === "UNACK_ACTIVE"} hollow={m.a.state === "UNACK_RTN"} /> : <span className="text-ink-3">–</span>) },
+  const cols: Column<Member>[] = [
+    { key: "p", label: "", width: "1.6rem", render: (m) => (m.a ? <PriorityMark state={m.a.state === "UNACK_ACTIVE" ? "unack" : m.a.state === "UNACK_RTN" ? "rtn-unack" : "acked"} priority={m.a.priority} px={13} /> : <span className="text-ink-3">–</span>) },
     {
       key: "msg",
       label: "Alarm",
-      w: "minmax(0,1fr)",
+      width: "minmax(0,1fr)",
       render: (m) => (
         <span className="flex min-w-0 items-center gap-2">
           <span className={cx("truncate", m.a && (m.a.state === "UNACK_ACTIVE" || m.a.state === "UNACK_RTN") && "font-semibold")}>{m.label}</span>
@@ -91,15 +90,15 @@ function IncidentDetail({ i, isOpen }: { i: Incident; isOpen: boolean }) {
         </span>
       ),
     },
-    { key: "st", label: "State", w: "max(8.8rem, 124px)", render: (m) => <span className="micro">{!m.a ? "Cleared" : m.a.state === "UNACK_ACTIVE" ? "Unack · active" : m.a.state === "ACK_ACTIVE" ? "Ack · active" : m.a.state === "UNACK_RTN" ? "Unack · cleared" : "Shelved"}</span> },
-    { key: "t", label: "Raised", w: "3.6rem", className: "num text-ink-3", render: (m) => (m.t ? clock(m.t, false) : "") },
+    { key: "st", label: "State", width: "max(8.8rem, 124px)", render: (m) => <span className="micro">{!m.a ? "Cleared" : m.a.state === "UNACK_ACTIVE" ? "Unack · active" : m.a.state === "ACK_ACTIVE" ? "Ack · active" : m.a.state === "UNACK_RTN" ? "Unack · cleared" : "Shelved"}</span> },
+    { key: "t", label: "Raised", width: "3.6rem", className: "num text-ink-3", render: (m) => (m.t ? clock(m.t, false) : "") },
   ];
   return (
     <div className="card min-h-0 flex-1">
       <div className="flex flex-none flex-wrap items-start justify-between gap-3 px-4 pb-2 pt-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <PriorityMark p={i.priority} size={16} blink={unack.length > 0 && i.state === "active"} hollow={i.state === "cleared"} />
+            <PriorityMark state={unack.length > 0 && i.state === "active" ? "unack" : i.state === "cleared" ? "rtn-unack" : "acked"} priority={i.priority} px={16} />
             <span className="micro">
               {i.id} · {KIND[i.kind]} · {i.state === "active" ? "Active" : isOpen ? "Cleared, to acknowledge" : "Closed"}
             </span>
@@ -131,7 +130,7 @@ function IncidentDetail({ i, isOpen }: { i: Incident; isOpen: boolean }) {
           </section>
           <section className="flex min-h-0 flex-1 flex-col">
             <div className="micro mb-1">Alarms in this incident · {members.length} ({activeOf(i, alarms)} active)</div>
-            <PagedTable label="Alarms in this incident" rows={members} cols={cols} rowKey={(m) => m.id} empty="No alarms" dense />
+            <DataTable label="Alarms in this incident" rows={members} columns={cols} rowKey={(m) => m.id} empty="No alarms" dense />
           </section>
         </div>
         <section className="flex min-h-0 flex-col">
@@ -161,7 +160,7 @@ function Timeline({ i }: { i: Incident }) {
           </ListRow>
         ))}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </div>
   );
 }
@@ -226,9 +225,9 @@ function IncidentRail({ open, closed, sel }: { open: Incident[]; closed: Inciden
             </Tile>
           );
         })}
-        {!items.length && <Empty>No incidents yet</Empty>}
+        {!items.length && <EmptyState variant="text">No incidents yet</EmptyState>}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </RailCard>
   );
 }

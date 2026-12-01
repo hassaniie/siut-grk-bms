@@ -9,9 +9,8 @@ import { useCan } from "@/data/commands";
 import { openIncident } from "@/data/incidents";
 import { api } from "@/data/gateway";
 import { dateTime } from "@/lib/format";
-import { PriorityMark } from "@/ui/primitives";
-import { FilterChips, Kv, PagedTable, RailCard, useApi, WsLayout, type Col } from "../kit";
-import { Button, cx, IconButton, LinkButton, Tooltip } from "@/ui";
+import { RailCard, useApi, WsLayout } from "../kit";
+import { Button, type Column, cx, DataTable, FilterChips, IconButton, Kv, LinkButton, PriorityMark, Tooltip } from "@/ui";
 
 interface OnCallResp { roster: OnCallRoster; policy: Record<Priority, number[]>; onDuty: string | null; shift: ShiftInfo; delivery: { live: boolean; describe: string }; outbox: OutboxMessage[] }
 type SF = "all" | "held" | "sent" | "failed";
@@ -37,14 +36,14 @@ export function OnCallView({ head }: { head: ReactNode }) {
   const all = useMemo(() => data?.outbox ?? [], [data]);
   const rows = all.filter((m) => sf === "all" || m.status === sf);
   const role = (id: string) => data?.roster.people.find((p) => p.id === id)?.role ?? "";
-  const cols: Col<OutboxMessage>[] = [
-    { key: "t", label: "Time", w: "7rem", className: "num", render: (m) => dateTime(m.t) },
-    { key: "inc", label: "Incident", w: "max(5.4rem, 72px)", className: "num", render: (m) => m.incident },
-    { key: "to", label: "To", w: "minmax(0,1fr)", render: (m) => <span className="truncate">{m.name} <span className="text-ink-3">· {role(m.to)}</span></span> },
-    { key: "ch", label: "By", w: "max(5.6rem, 74px)", render: (m) => CHANNEL[m.channel] ?? m.channel },
-    { key: "lv", label: "Level", w: "max(6.6rem, 88px)", render: (m) => <span className="text-ink-2">{LEVEL[m.level]}</span> },
-    { key: "msg", label: "Message", w: "minmax(0,1.6fr)", render: (m) => <span className="truncate text-ink-2">{m.text}</span> },
-    { key: "st", label: "Status", w: "max(6.6rem, 88px)", render: (m) => <MsgStatus m={m} live={Boolean(data?.delivery.live)} /> },
+  const cols: Column<OutboxMessage>[] = [
+    { key: "t", label: "Time", width: "7rem", className: "num", render: (m) => dateTime(m.t) },
+    { key: "inc", label: "Incident", width: "max(5.4rem, 72px)", className: "num", render: (m) => m.incident },
+    { key: "to", label: "To", width: "minmax(0,1fr)", render: (m) => <span className="truncate">{m.name} <span className="text-ink-3">· {role(m.to)}</span></span> },
+    { key: "ch", label: "By", width: "max(5.6rem, 74px)", render: (m) => CHANNEL[m.channel] ?? m.channel },
+    { key: "lv", label: "Level", width: "max(6.6rem, 88px)", render: (m) => <span className="text-ink-2">{LEVEL[m.level]}</span> },
+    { key: "msg", label: "Message", width: "minmax(0,1.6fr)", render: (m) => <span className="truncate text-ink-2">{m.text}</span> },
+    { key: "st", label: "Status", width: "max(6.6rem, 88px)", render: (m) => <MsgStatus m={m} live={Boolean(data?.delivery.live)} /> },
   ];
   const focus = all.find((m) => m.id === sel);
   return (
@@ -52,8 +51,8 @@ export function OnCallView({ head }: { head: ReactNode }) {
       <div className="flex flex-none flex-wrap items-center gap-2">
         {head}
         <FilterChips<SF> value={sf} onChange={setSf} options={[
-          { v: "all", label: "All messages", n: all.length }, { v: "held", label: "Held", n: all.filter((m) => m.status === "held").length },
-          { v: "sent", label: "Sent", n: all.filter((m) => m.status === "sent").length }, { v: "failed", label: "Failed", n: all.filter((m) => m.status === "failed").length },
+          { value: "all", label: "All messages", count: all.length }, { value: "held", label: "Held", count: all.filter((m) => m.status === "held").length },
+          { value: "sent", label: "Sent", count: all.filter((m) => m.status === "sent").length }, { value: "failed", label: "Failed", count: all.filter((m) => m.status === "failed").length },
         ]} />
       </div>
       {data && !data.delivery.live && (
@@ -61,7 +60,7 @@ export function OnCallView({ head }: { head: ReactNode }) {
           <b>Outbox only.</b> {data.delivery.describe}. Nothing reaches a phone until the site connects a messaging gateway (BMS_NOTIFY_WEBHOOK) and sets BMS_NOTIFY_LIVE=true.
         </div>
       )}
-      <PagedTable label="On-call staff" rows={rows} cols={cols} rowKey={(m) => m.id} selected={sel} onRow={(m) => setSel(m.id)} empty={loading && !data ? "Loading…" : "No messages: no incident has gone unacknowledged long enough to call anyone"} />
+      <DataTable label="On-call staff" rows={rows} columns={cols} rowKey={(m) => m.id} selected={sel} onSelect={(m) => setSel(m.id)} empty={loading && !data ? "Loading…" : "No messages: no incident has gone unacknowledged long enough to call anyone"} />
     </WsLayout>
   );
 }
@@ -91,7 +90,7 @@ function RosterRail({ data }: { data: OnCallResp | null }) {
       <div className="micro pt-1">When an incident is not acknowledged</div>
       {([1, 2, 3, 4] as Priority[]).map((p) => (
         <div key={p} className="flex items-start gap-2 text-xs">
-          <PriorityMark p={p} size={12} />
+          <PriorityMark priority={p} px={12} />
           <span className="text-ink-2">{data.policy[p]?.length ? data.policy[p].map((m, i) => `${m} min: ${WHO[i + 1]}`).join(" · ") : "stays with the control room"}</span>
         </div>
       ))}

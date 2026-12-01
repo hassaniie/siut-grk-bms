@@ -1,56 +1,8 @@
 "use client";
-import { Power } from "lucide-react";
 import type { PointDef, Scalar } from "@bms/shared";
 import { useLive } from "@/data/live";
 import { useTag } from "@/data/tags";
 import { cap, fmt } from "@/lib/format";
-import { IconButton, SegmentedControl, Slider, Stepper, Switch, usePoint, usePointControl } from "@/ui";
-
-export { usePoint, useWritable } from "@/ui";
-
-/** On/off switch bound to a writable point. Use Switch from "@/ui" (`point`). */
-export function PointToggle({ id, label }: { id: string; label?: string }) {
-  const p = usePoint(id);
-  return <Switch point={id} label={label ?? p?.name ?? ""} />;
-}
-
-/** Round on/off button bound to a writable point (IconButton, power look): pressed while on, a spinner while the
- * command is in flight, and the reason in its tooltip when it can't be used. */
-export function PowerButton({ id }: { id: string }) {
-  const pc = usePointControl(id);
-  const waiting = pc.pending !== undefined;
-  const on = Boolean(waiting ? pc.pending : pc.value);
-  return (
-    <IconButton
-      icon={Power}
-      size="lg"
-      className="icon-btn-power"
-      label={on ? "Switch off" : "Switch on"}
-      pressed={on}
-      loading={waiting}
-      disabled={!pc.writable || pc.quality === "bad"}
-      reason={pc.reason}
-      onClick={() => pc.write(!on)}
-    />
-  );
-}
-
-/** Segmented choice bound to a writable enum point. Use SegmentedControl from "@/ui" (`point`). */
-export function PointSeg({ id, options, labels }: { id: string; options?: string[]; labels?: Record<string, string> }) {
-  const p = usePoint(id);
-  return <SegmentedControl point={id} label={p?.name ?? ""} options={options?.map((o) => ({ value: o, label: labels?.[o] ?? o }))} labels={labels} />;
-}
-
-/** Large set-point editor (− value +), commits after a short pause. Use Stepper from "@/ui". */
-export function SetpointStepper({ ids, step = 0.5, unit = "°C", min = 16, max = 30, big = true }: { ids: string[]; step?: number; unit?: string; min?: number; max?: number; big?: boolean }) {
-  return <Stepper point={ids} label="Set point" step={step} unit={unit} min={min} max={max} decimals={1} size={big ? "md" : "sm"} />;
-}
-
-/** Slider bound to a writable point, written on release. Use Slider from "@/ui" (`point`). */
-export function PointSlider({ id, unit = "%" }: { id: string; unit?: string }) {
-  const p = usePoint(id);
-  return <Slider point={id} unit={unit} label={p?.name ?? "Level"} />;
-}
 
 /** read-only key/value rows for a device's points */
 export function PointRows({ deviceId, keys, cols = 1 }: { deviceId: string; keys?: string[]; cols?: number }) {

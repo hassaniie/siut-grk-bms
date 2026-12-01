@@ -8,8 +8,8 @@ import { useLive } from "@/data/live";
 import { tags, useTagVersion } from "@/data/tags";
 import { cap, fmt } from "@/lib/format";
 import { useView, type SystemView } from "@/state/view";
-import { PriorityMark } from "@/ui/primitives";
 import { roomSubDb } from "@/scene/overlay";
+import { PriorityMark } from "@/ui";
 
 /** aircenter-style info card that follows the pointer over floors, rooms and devices */
 export function HoverCard() {
@@ -34,7 +34,7 @@ export function HoverCard() {
       {body}
       {top && (
         <div className="mt-2 flex items-center gap-1.5 border-t border-line pt-2 text-2xs">
-          <PriorityMark p={top.priority as Priority} size={12} blink={isUnack(top)} />
+          <PriorityMark state={isUnack(top) ? "unack" : "acked"} priority={top.priority as Priority} px={12} />
           <span className="truncate">{top.message}</span>
           {related.length > 1 && <span className="num ml-auto text-ink-3">+{related.length - 1}</span>}
         </div>

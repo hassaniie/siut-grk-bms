@@ -12,13 +12,12 @@ import { api } from "@/data/gateway";
 import { ackAlarms, shelveAlarm, simNow, useLive } from "@/data/live";
 import { ago, clock, dateTime } from "@/lib/format";
 import { useView } from "@/state/view";
-import { Empty, PriorityMark, Seg } from "@/ui/primitives";
 import { AlarmGuidance } from "../guidance";
-import { FilterChips, Kv, PagedTable, RailCard, useApi, useTick, WsLayout, type Col } from "../kit";
+import { RailCard, useApi, useTick, WsLayout } from "../kit";
 import { IncidentsTab } from "./incidents";
 import { KpiTab } from "./kpis";
 import { MaintenanceTab, OverridesTab, useMaintenance, useOverrides } from "./registers";
-import { Button, Checkbox, cx, PriorityMark as UiPriorityMark, Tile, Tooltip } from "@/ui";
+import { Button, Checkbox, type Column, cx, DataTable, EmptyState, FilterChips, Kv, PriorityMark, PriorityMark as UiPriorityMark, SegmentedControl, Tile, Tooltip } from "@/ui";
 
 type Tab = "incidents" | "active" | "history" | "events" | "maintenance" | "overrides" | "kpis";
 type SysF = "all" | SystemId;
@@ -53,7 +52,7 @@ function AlarmRail({ list, focus }: { list: Alarm[]; focus?: Alarm }) {
       </div>
       {focus ? (
         <div className="flex min-h-0 flex-1 flex-col gap-1.5 border-t border-line pt-2">
-          <div className="flex items-center gap-2"><PriorityMark p={focus.priority} size={16} blink={focus.state === "UNACK_ACTIVE"} hollow={focus.state === "UNACK_RTN"} /><span className="micro">{PRIORITY_LABEL[focus.priority]} · {focus.code ?? ""}</span></div>
+          <div className="flex items-center gap-2"><PriorityMark state={focus.state === "UNACK_ACTIVE" ? "unack" : focus.state === "UNACK_RTN" ? "rtn-unack" : "acked"} priority={focus.priority} px={16} /><span className="micro">{PRIORITY_LABEL[focus.priority]} · {focus.code ?? ""}</span></div>
           <div className="text-sm font-medium leading-snug">{focus.message}</div>
           <Kv label="Device">{d?.tag ?? focus.device}</Kv>
           <Kv label="Location">{where(focus)}</Kv>
@@ -70,7 +69,7 @@ function AlarmRail({ list, focus }: { list: Alarm[]; focus?: Alarm }) {
             {!focus.wo && <Button icon={ClipboardList} disabled={!canAck} hint="Send the repair to the maintenance desk; the alarm still needs acknowledging" onClick={() => void api(`/api/alarms/${encodeURIComponent(focus.id)}/work-order`, { method: "POST" })} reason="Your role cannot acknowledge">Work order</Button>}
           </div>
         </div>
-      ) : <Empty>Select an alarm for details</Empty>}
+      ) : <EmptyState variant="text">Select an alarm for details</EmptyState>}
     </RailCard>
   );
 }
@@ -91,13 +90,13 @@ function ActiveTab({ tabs }: { tabs: ReactNode }) {
   const now = simNow();
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const selected = rows.filter((a) => sel.has(a.id));
-  const cols: Col<Alarm>[] = [
-    { key: "sel", label: "", w: "2rem", render: (a) => <span className="grid place-items-center" onClick={(e) => e.stopPropagation()}><Checkbox label={<span className="sr-only">Select {a.message}</span>} checked={sel.has(a.id)} onChange={() => toggle(a.id)} /></span> },
-    { key: "p", label: "", w: "1.8rem", render: (a) => <UiPriorityMark priority={a.priority} size="sm" state={a.state === "UNACK_ACTIVE" ? "unack" : a.state === "UNACK_RTN" ? "rtn-unack" : "acked"} /> },
-    { key: "t", label: "Activated", w: "7rem", className: "num", render: (a) => dateTime(a.activeAt) },
-    { key: "age", label: "Age", w: "max(4rem, 60px)", className: "num text-ink-3", render: (a) => ago(a.activeAt, now) },
-    { key: "sys", label: "System", w: "max(5.4rem, 66px)", render: (a) => <span className="micro">{sysLbl(a.system)}</span> },
-    { key: "msg", label: "Message", w: "minmax(0,1.5fr)", render: (a) => (
+  const cols: Column<Alarm>[] = [
+    { key: "sel", label: "", width: "2rem", render: (a) => <span className="grid place-items-center" onClick={(e) => e.stopPropagation()}><Checkbox label={<span className="sr-only">Select {a.message}</span>} checked={sel.has(a.id)} onChange={() => toggle(a.id)} /></span> },
+    { key: "p", label: "", width: "1.8rem", render: (a) => <UiPriorityMark priority={a.priority} size="sm" state={a.state === "UNACK_ACTIVE" ? "unack" : a.state === "UNACK_RTN" ? "rtn-unack" : "acked"} /> },
+    { key: "t", label: "Activated", width: "7rem", className: "num", render: (a) => dateTime(a.activeAt) },
+    { key: "age", label: "Age", width: "max(4rem, 60px)", className: "num text-ink-3", render: (a) => ago(a.activeAt, now) },
+    { key: "sys", label: "System", width: "max(5.4rem, 66px)", render: (a) => <span className="micro">{sysLbl(a.system)}</span> },
+    { key: "msg", label: "Message", width: "minmax(0,1.5fr)", render: (a) => (
       <span className="flex min-w-0 items-center gap-2">
         <span className={cx("truncate", isUnack(a) && "font-semibold")}>{a.message}</span>
         {expected.has(a.id) && (
@@ -107,17 +106,17 @@ function ActiveTab({ tabs }: { tabs: ReactNode }) {
           )}
       </span>
     ) },
-    { key: "loc", label: "Location", w: "minmax(0,1fr)", render: (a) => <span className="text-ink-2">{where(a)}</span> },
-    { key: "val", label: "Value", w: "4.4rem", className: "num text-right", render: (a) => fmtVal(a.value) },
-    { key: "st", label: "State", w: "max(8.8rem, 124px)", render: (a) => <span className={cx("micro", isUnack(a) ? "text-ink" : undefined)}>{STATE_LBL[a.state]}</span> },
+    { key: "loc", label: "Location", width: "minmax(0,1fr)", render: (a) => <span className="text-ink-2">{where(a)}</span> },
+    { key: "val", label: "Value", width: "4.4rem", className: "num text-right", render: (a) => fmtVal(a.value) },
+    { key: "st", label: "State", width: "max(8.8rem, 124px)", render: (a) => <span className={cx("micro", isUnack(a) ? "text-ink" : undefined)}>{STATE_LBL[a.state]}</span> },
   ];
   return (
     <WsLayout rail={<AlarmRail list={all} focus={all.find((a) => a.id === focus)} />}>
       <div className="flex flex-none flex-wrap items-center gap-2">
         {tabs}
-        <FilterChips<SysF> value={sys} onChange={setSys} options={SYS_OPTS.map((s) => ({ v: s, label: s === "all" ? "All systems" : sysLbl(s), n: all.filter((a) => s === "all" || a.system === s).length }))} />
+        <FilterChips<SysF> value={sys} onChange={setSys} options={SYS_OPTS.map((s) => ({ value: s, label: s === "all" ? "All systems" : sysLbl(s), count: all.filter((a) => s === "all" || a.system === s).length }))} />
         <span className="h-5 w-px bg-line" />
-        <FilterChips<PF> value={pf} onChange={setPf} options={[{ v: "all", label: "All priorities" }, ...(["1", "2", "3", "4"] as PF[]).map((p) => ({ v: p, label: `P${p}`, n: all.filter((a) => String(a.priority) === p).length }))]} />
+        <FilterChips<PF> value={pf} onChange={setPf} options={[{ value: "all", label: "All priorities" }, ...(["1", "2", "3", "4"] as PF[]).map((p) => ({ value: p, label: `P${p}`, count: all.filter((a) => String(a.priority) === p).length }))]} />
         <button type="button" className="fchip" aria-pressed={stf === "unack"} onClick={() => setStf(stf === "unack" ? "all" : "unack")}>Unacknowledged only</button>
         <Tooltip content="Alarms that cleared but still need acknowledging">
           <button type="button" className="fchip" aria-pressed={stf === "rtn"} onClick={() => setStf(stf === "rtn" ? "all" : "rtn")}>
@@ -125,11 +124,11 @@ function ActiveTab({ tabs }: { tabs: ReactNode }) {
         </button>
           </Tooltip>
       </div>
-      <PagedTable label="Active alarms" rows={rows} cols={cols} rowKey={(a) => a.id} selected={focus} onRow={(a) => setFocus(a.id)} empty="No active alarms match — the plant is healthy" footer={
+      <DataTable label="Active alarms" rows={rows} columns={cols} rowKey={(a) => a.id} selected={focus} onSelect={(a) => setFocus(a.id)} empty="No active alarms match — the plant is healthy" footer={
         <div className="flex items-center gap-1.5">
           <Button icon={Check} disabled={!canAck || !rows.some(isUnack)} onClick={() => ackAlarms(rows.filter(isUnack).map((a) => a.id))} reason={!canAck ? "Your role cannot acknowledge" : undefined}>Ack all shown ({rows.filter(isUnack).length})</Button>
           <Button disabled={!canAck || !selected.some(isUnack)} onClick={() => { ackAlarms(selected.filter(isUnack).map((a) => a.id)); setSel(new Set()); }} reason={!canAck ? "Your role cannot acknowledge" : undefined}>Ack selected ({selected.length})</Button>
-          <Seg label="Shelve for" value={shelveMin} onChange={setShelveMin} options={[{ v: "15", label: "15m" }, { v: "60", label: "1h" }, { v: "240", label: "4h" }]} disabled={!canSup} />
+          <SegmentedControl label="Shelve for" value={shelveMin} onChange={setShelveMin} options={[{ value: "15", label: "15m" }, { value: "60", label: "1h" }, { value: "240", label: "4h" }]} disabled={!canSup} />
           <Button icon={BellOff} disabled={!canSup || !selected.length} hint="Supervisor" onClick={() => { selected.forEach((a) => shelveAlarm(a.id, Number(shelveMin))); setSel(new Set()); }} reason={!canSup ? "Supervisor only" : undefined}>Shelve</Button>
         </div>
       } />
@@ -149,15 +148,15 @@ function HistoryTab({ tabs }: { tabs: ReactNode }) {
   const { data, loading } = useApi<Alarm[]>(path);
   const list = useMemo(() => (data ?? []).map((a, i) => ({ ...a, key: `${a.id}|${a.activeAt}|${i}` })), [data]);
   const rows = list.filter((a) => sys === "all" || a.system === sys);
-  const cols: Col<(typeof rows)[number]>[] = [
-    { key: "p", label: "", w: "1.8rem", render: (a) => <PriorityMark p={a.priority} size={13} /> },
-    { key: "t", label: "Activated", w: "7rem", className: "num", render: (a) => dateTime(a.activeAt) },
-    { key: "rtn", label: "Cleared", w: "7rem", className: "num text-ink-2", render: (a) => (a.rtnAt ? dateTime(a.rtnAt) : "—") },
-    { key: "dur", label: "Duration", w: "5.5rem", className: "num text-ink-3", render: (a) => (a.rtnAt ? dur(a.rtnAt - a.activeAt) : "active") },
-    { key: "sys", label: "System", w: "max(5.4rem, 66px)", render: (a) => <span className="micro">{sysLbl(a.system)}</span> },
-    { key: "msg", label: "Message", w: "minmax(0,1.5fr)", render: (a) => a.message },
-    { key: "loc", label: "Location", w: "minmax(0,1fr)", render: (a) => <span className="text-ink-2">{where(a)}</span> },
-    { key: "ack", label: "Ack by", w: "6rem", render: (a) => <span className="text-ink-3">{a.ackBy ?? "—"}</span> },
+  const cols: Column<(typeof rows)[number]>[] = [
+    { key: "p", label: "", width: "1.8rem", render: (a) => <PriorityMark priority={a.priority} px={13} /> },
+    { key: "t", label: "Activated", width: "7rem", className: "num", render: (a) => dateTime(a.activeAt) },
+    { key: "rtn", label: "Cleared", width: "7rem", className: "num text-ink-2", render: (a) => (a.rtnAt ? dateTime(a.rtnAt) : "—") },
+    { key: "dur", label: "Duration", width: "5.5rem", className: "num text-ink-3", render: (a) => (a.rtnAt ? dur(a.rtnAt - a.activeAt) : "active") },
+    { key: "sys", label: "System", width: "max(5.4rem, 66px)", render: (a) => <span className="micro">{sysLbl(a.system)}</span> },
+    { key: "msg", label: "Message", width: "minmax(0,1.5fr)", render: (a) => a.message },
+    { key: "loc", label: "Location", width: "minmax(0,1fr)", render: (a) => <span className="text-ink-2">{where(a)}</span> },
+    { key: "ack", label: "Ack by", width: "6rem", render: (a) => <span className="text-ink-3">{a.ackBy ?? "—"}</span> },
   ];
   const f = rows.find((a) => a.key === focus);
   return (
@@ -172,10 +171,10 @@ function HistoryTab({ tabs }: { tabs: ReactNode }) {
     }>
       <div className="flex flex-none flex-wrap items-center gap-2">
         {tabs}
-        <Seg label="History period" value={rng} onChange={setRng} options={[{ v: "24h", label: "24 h" }, { v: "7d", label: "7 days" }, { v: "30d", label: "30 days" }]} />
-        <FilterChips<SysF> value={sys} onChange={setSys} options={SYS_OPTS.map((s) => ({ v: s, label: s === "all" ? "All systems" : sysLbl(s), n: list.filter((a) => s === "all" || a.system === s).length }))} />
+        <SegmentedControl label="History period" value={rng} onChange={setRng} options={[{ value: "24h", label: "24 h" }, { value: "7d", label: "7 days" }, { value: "30d", label: "30 days" }]} />
+        <FilterChips<SysF> value={sys} onChange={setSys} options={SYS_OPTS.map((s) => ({ value: s, label: s === "all" ? "All systems" : sysLbl(s), count: list.filter((a) => s === "all" || a.system === s).length }))} />
       </div>
-      <PagedTable label="Alarm history" rows={rows} cols={cols} rowKey={(a) => a.key} selected={focus} onRow={(a) => setFocus(a.key)} empty={loading && !data ? "Loading…" : "No alarms in this range"} />
+      <DataTable label="Alarm history" rows={rows} columns={cols} rowKey={(a) => a.key} selected={focus} onSelect={(a) => setFocus(a.key)} empty={loading && !data ? "Loading…" : "No alarms in this range"} />
     </WsLayout>
   );
 }
@@ -233,12 +232,12 @@ function EventsTab({ tabs }: { tabs: ReactNode }) {
   const list = data ?? [];
   const rows = list.filter((e) => kind === "all" || e.kind === kind);
   const kinds: KindF[] = ["all", "alarm", "rtn", "ack", "command", "note", "shift", "escalation", "automation", "login", "scenario", "shelve", "system"];
-  const cols: Col<BmsEvent>[] = [
-    { key: "t", label: "Time", w: "7rem", className: "num", render: (e) => dateTime(e.t) },
-    { key: "k", label: "Kind", w: "6rem", render: (e) => <span className={cx("micro", (e.kind === "command" || e.kind === "login") && "text-ink")}>{e.kind}</span> },
-    { key: "s", label: "System", w: "max(5.4rem, 66px)", render: (e) => <span className="micro">{sysLbl(e.system)}</span> },
-    { key: "u", label: "User", w: "7rem", render: (e) => <span className="text-ink-2">{e.user ?? ""}</span> },
-    { key: "x", label: "Event", w: "minmax(0,1fr)", render: (e) => e.text },
+  const cols: Column<BmsEvent>[] = [
+    { key: "t", label: "Time", width: "7rem", className: "num", render: (e) => dateTime(e.t) },
+    { key: "k", label: "Kind", width: "6rem", render: (e) => <span className={cx("micro", (e.kind === "command" || e.kind === "login") && "text-ink")}>{e.kind}</span> },
+    { key: "s", label: "System", width: "max(5.4rem, 66px)", render: (e) => <span className="micro">{sysLbl(e.system)}</span> },
+    { key: "u", label: "User", width: "7rem", render: (e) => <span className="text-ink-2">{e.user ?? ""}</span> },
+    { key: "x", label: "Event", width: "minmax(0,1fr)", render: (e) => e.text },
   ];
   return (
     <WsLayout rail={
@@ -252,10 +251,10 @@ function EventsTab({ tabs }: { tabs: ReactNode }) {
     }>
       <div className="flex flex-none flex-wrap items-center gap-2">
         {tabs}
-        <Seg label="Events period" value={rng} onChange={setRng} options={[{ v: "24h", label: "24 h" }, { v: "7d", label: "7 days" }, { v: "30d", label: "30 days" }]} />
-        <FilterChips<KindF> value={kind} onChange={setKind} options={kinds.map((k) => ({ v: k, label: k === "all" ? "All events" : k, n: k === "all" ? list.length : list.filter((e) => e.kind === k).length }))} />
+        <SegmentedControl label="Events period" value={rng} onChange={setRng} options={[{ value: "24h", label: "24 h" }, { value: "7d", label: "7 days" }, { value: "30d", label: "30 days" }]} />
+        <FilterChips<KindF> value={kind} onChange={setKind} options={kinds.map((k) => ({ value: k, label: k === "all" ? "All events" : k, count: k === "all" ? list.length : list.filter((e) => e.kind === k).length }))} />
       </div>
-      <PagedTable label="Audit trail" rows={rows} cols={cols} rowKey={(e) => String(e.id)} empty={loading && !data ? "Loading…" : "No events in this range"} dense />
+      <DataTable label="Audit trail" rows={rows} columns={cols} rowKey={(e) => String(e.id)} empty={loading && !data ? "Loading…" : "No events in this range"} dense />
     </WsLayout>
   );
 }
@@ -273,9 +272,9 @@ export function AlarmsWorkspace() {
   const maint = useMaintenance().length;
   const overrides = useOverrides().length;
   const tabs = (
-    <Seg label="Alarm views" value={tab} onChange={setTab} options={[
-      { v: "incidents", label: `Incidents${open ? ` (${open})` : ""}` }, { v: "active", label: "Active" }, { v: "history", label: "History" }, { v: "events", label: "Events & audit" },
-      { v: "maintenance", label: `Maintenance${maint ? ` (${maint})` : ""}` }, { v: "overrides", label: `Overrides${overrides ? ` (${overrides})` : ""}` }, { v: "kpis", label: "KPIs" },
+    <SegmentedControl label="Alarm views" value={tab} onChange={setTab} options={[
+      { value: "incidents", label: `Incidents${open ? ` (${open})` : ""}` }, { value: "active", label: "Active" }, { value: "history", label: "History" }, { value: "events", label: "Events & audit" },
+      { value: "maintenance", label: `Maintenance${maint ? ` (${maint})` : ""}` }, { value: "overrides", label: `Overrides${overrides ? ` (${overrides})` : ""}` }, { value: "kpis", label: "KPIs" },
     ]} />
   );
   switch (tab) {

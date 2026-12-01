@@ -9,6 +9,7 @@ export {
   rangeBounds,
   SegmentedControl,
   Select,
+  PowerButton,
   Slider,
   Stepper,
   Switch,

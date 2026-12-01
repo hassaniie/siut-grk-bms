@@ -42,6 +42,9 @@ const RULES = [
   ["leading-tracking", isTsx, (line) => classLiterals(line).flatMap((l) => [...l.matchAll(/(?:^["'`]|\s)(?:[\w@-]+:)*((?:leading|tracking)-[a-z0-9]+)\b/g)].filter((m) => !TYPE_TOKENS.has(m[1])).map((m) => `\`${m[1]}\`: not a token; use ${[...TYPE_TOKENS].join(", ")}`))],
   // colours are tokens (scene-* for the 3D view); scene/physical.ts holds the renderer's light and shading constants
   ["hex-colour", (p) => isTsx(p) && !rel(p).startsWith("styles/") && rel(p) !== "scene/physical.ts", (line) => (/^\s*(\/\/|\*)/.test(line) ? [] : (line.match(/#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?(?:[0-9a-fA-F]{2})?\b(?![\w-])/g) ?? []).map((h) => `\`${h}\`: a colour literal; use a token (a scene-* one in the 3D view, through PALETTES)`))],
+  // components come from "@/ui", never from a file inside it (or a wrapper of it); EChart and BrandMark stay out of the
+  // index so the chart library loads only where a chart is drawn
+  ["ui-import", (p) => isTsx(p) && !inUi(p), (line) => [...line.matchAll(/from "@\/ui\/([\w-]+)"/g)].filter((m) => !["EChart", "BrandMark"].includes(m[1])).map((m) => `import from "@/ui/${m[1]}": import components from "@/ui"`)],
   ["title-attr", (p) => isTsx(p) && !isScene(p), (line) => (/<[a-z][\w.]*\b[^>]*\stitle=["{]/.test(line) && !/<(svg|iframe|abbr)\b/.test(line) ? ["title attribute: use Tooltip, or hint / reason on a Button"] : [])],
 ];
 /** ratchet rules: counted per file, may only go down */

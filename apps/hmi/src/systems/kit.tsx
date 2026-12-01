@@ -9,8 +9,7 @@ import { api } from "@/data/gateway";
 import { ackAlarms, simNow, useLive } from "@/data/live";
 import { clock } from "@/lib/format";
 import { useView } from "@/state/view";
-import { AlarmRow, AnalogBar as UiAnalogBar, Button, cx, DataTable, FilterChips as UiFilterChips, Kv as UiKv, Led as UiLed, Sparkline, StateChip as UiStateChip, Tooltip } from "@/ui";
-import { Card, Empty, PageDots, rootPx, usePaged, useSize } from "@/ui/primitives";
+import { AlarmRow, Button, Card, cx, EmptyState, PageDots, rootPx, Tooltip, usePaged, useSize } from "@/ui";
 import { WORKSPACES } from "./workspaces";
 
 
@@ -29,35 +28,6 @@ export const toneOf = (s: string | undefined | null): string | undefined => (s ?
 export const softOf = (c?: string) => (c ? `color-mix(in srgb, ${c} 14%, transparent)` : undefined);
 /** the text-safe twin of a status colour (fills keep the vivid one): var(--p2) → var(--p2-text) */
 export const textTone = (c?: string) => (c ? c.replace(/var\(--(p[1-4]|accent|fault|warm|cool|water)\)/, "var(--$1-text)") : undefined);
-
-/** State chip (ISA-101 tones). Use StateChip from "@/ui" (`state`). */
-export function StateChip({ s, label, className = "", blink }: { s: string; label?: string; className?: string; blink?: boolean }) {
-  return <UiStateChip state={s} label={label} className={className} blink={blink} />;
-}
-
-/** Panel indicator lamp. Use Led from "@/ui" (`tone`). */
-export function Led({ on, color = "var(--ink)", label, blink, size = 10 }: { on: boolean; color?: string; label: ReactNode; blink?: boolean; size?: number }) {
-  return <UiLed on={on} color={color} label={label} blink={blink} px={size === 10 ? undefined : size} />;
-}
-
-/** Key/value row. Same as Kv from "@/ui". */
-export function Kv({ label, children, className = "" }: { label: ReactNode; children: ReactNode; className?: string }) {
-  return (
-    <UiKv label={label} className={className}>
-      {children}
-    </UiKv>
-  );
-}
-
-/** Horizontal analog bar with pre-alarm / alarm markers. Same as AnalogBar from "@/ui". */
-export function AnalogBar(props: { value: number; max: number; pre?: number; alm?: number; unit?: string; decimals?: number }) {
-  return <UiAnalogBar {...props} />;
-}
-
-/** Sparkline of a point's history that fills its container width. Use Sparkline from "@/ui" (`point`). */
-export function FillSpark({ id, hours = 6, h = 44, color }: { id: string; hours?: number; h?: number; color?: string }) {
-  return <Sparkline point={id} hours={hours} height={h} color={color} />;
-}
 
 // ---------------------------------------------------------------- workspace layout
 /** Workspace body: main area plus an inspector rail; the rail's top slot hosts the 3D locator. */
@@ -90,25 +60,6 @@ export function WsLaunch({ group }: { group: string }) {
 export const openWs = (id: string) => () => useView.getState().openWorkspace(id);
 
 // ---------------------------------------------------------------- paging
-export interface Col<T> { key: string; label: ReactNode; w: string; render: (r: T) => ReactNode; className?: string }
-
-/** Fixed-height table that pages instead of scrolling. Use DataTable from "@/ui" (`columns`, `onSelect`). */
-export function PagedTable<T>({ label, rows, cols, rowKey, onRow, selected, rowRem = 2.25, empty = "No records", footer, dense }: { label: string; rows: T[]; cols: Col<T>[]; rowKey: (r: T) => string; onRow?: (r: T) => void; selected?: string | null; rowRem?: number; empty?: ReactNode; footer?: ReactNode; dense?: boolean }) {
-  return (
-    <DataTable
-      label={label}
-      rows={rows}
-      rowKey={rowKey}
-      columns={cols.map((c) => ({ key: c.key, label: c.label, width: c.w, render: c.render, className: c.className }))}
-      onSelect={onRow}
-      selected={selected}
-      rowRem={rowRem === 2.25 ? undefined : rowRem}
-      empty={empty}
-      footer={footer}
-      dense={dense}
-    />
-  );
-}
 
 /** Tile grid that pages: as many fixed-size tiles as fit. */
 export function useGridPaged<T>(items: T[], tileWRem: number, tileHRem: number, gapRem = 0.5) {
@@ -163,7 +114,7 @@ export function useTick(ms: number) {
 /** Rail card with a title (inspector). */
 export function RailCard({ title, right, children, className = "" }: { title: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <Card title={title} right={right} className={`h-full ${className}`} bodyClass="flex flex-col gap-2">
+    <Card title={title} actions={right} className={`h-full ${className}`} bodyClass="flex flex-col gap-2">
       {children}
     </Card>
   );
@@ -184,7 +135,7 @@ export function AlarmCard({ title, filter, empty = "No active alarms", onExpand,
       bodyClass="flex flex-col"
       minRows={2}
       className={className}
-      right={
+      actions={
         canAck && unack.length > 0 ? (
           <Button variant="ghost" size="sm" onClick={() => ackAlarms(pg.slice.filter(isUnack).map((a) => a.id))}>
             Ack page ({pg.slice.filter(isUnack).length})
@@ -194,7 +145,7 @@ export function AlarmCard({ title, filter, empty = "No active alarms", onExpand,
     >
       <div ref={pg.ref} className="min-h-0 flex-1">
         {!list.length ? (
-          <Empty>{empty}</Empty>
+          <EmptyState variant="text">{empty}</EmptyState>
         ) : (
           pg.slice.map((a) => {
             const d = reg?.deviceById.get(a.device);
@@ -202,7 +153,7 @@ export function AlarmCard({ title, filter, empty = "No active alarms", onExpand,
           })
         )}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </Card>
   );
 }
@@ -215,7 +166,7 @@ export function EventsPaged({ filter, rowRem = 2.1 }: { filter?: (e: BmsEvent) =
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div ref={pg.ref} className="min-h-0 flex-1">
-        {!list.length ? <Empty>No events yet</Empty> : pg.slice.map((e) => (
+        {!list.length ? <EmptyState variant="text">No events yet</EmptyState> : pg.slice.map((e) => (
           <div key={e.id} className="flex items-center gap-2 border-b border-line text-2xs" style={{ height: `${rowRem}rem` }}>
             <span className="num w-11 shrink-0 text-ink-3">{clock(e.t, false)}</span>
             <span className="micro w-[max(4.5rem,72px)] shrink-0 truncate text-2xs">{e.kind}</span>
@@ -224,7 +175,7 @@ export function EventsPaged({ filter, rowRem = 2.1 }: { filter?: (e: BmsEvent) =
           </div>
         ))}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </div>
   );
 }
@@ -240,9 +191,4 @@ export function StepDots({ steps }: { steps: CEStep[] }) {
       ))}
     </div>
   );
-}
-
-/** Filter chips (single choice) with counts. Use FilterChips from "@/ui" (`options: { value, label, count }`). */
-export function FilterChips<T extends string>({ value, options, onChange }: { value: T; options: { v: T; label: ReactNode; n?: number }[]; onChange: (v: T) => void }) {
-  return <UiFilterChips<T> value={value} options={options.map((o) => ({ value: o.v, label: o.label, count: o.n }))} onChange={onChange} />;
 }

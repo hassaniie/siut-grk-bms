@@ -9,12 +9,10 @@ import { simNow, useLive } from "@/data/live";
 import { tags, useBool, useNum, useStr, useTagVersion } from "@/data/tags";
 import { clock, fmt } from "@/lib/format";
 import { useView } from "@/state/view";
-import { Card, Empty, PageDots, Ring, rootPx, Seg, Stat, usePaged } from "@/ui/primitives";
-import { PointSeg, PointSlider, PointToggle, PowerButton } from "./controls";
-import { EventsPaged, FillSpark, FilterChips, Kv, Led, openWs, PagedTable, RailCard, StateChip, useApi, useGridPaged, useTick, WsLaunch, WsLayout, type Col } from "./kit";
+import { EventsPaged, openWs, RailCard, useApi, useGridPaged, useTick, WsLaunch, WsLayout } from "./kit";
 import { RoomOverview } from "./overview";
 import { AlarmMiniList, ContextShell, DeviceHeaderSub, LocateButton, roomSub, Section } from "./shared";
-import { Button, cx, IconButton, LinkButton, ListRow, Slider, Tile, Tooltip } from "@/ui";
+import { Button, Card, type Column, cx, DataTable, FilterChips, IconButton, Kv, Led, LinkButton, ListRow, PageDots, PowerButton, Ring, rootPx, SegmentedControl, Slider, Sparkline, Stat, StateChip, Switch, Tile, Tooltip, usePaged } from "@/ui";
 
 const SCENES = ["off", "eco", "normal", "full", "night"] as const;
 const SCENE_LBL: Record<string, string> = { off: "Off", eco: "Eco 50%", normal: "Normal 80%", full: "Full", night: "Night 30%" };
@@ -95,12 +93,12 @@ function ExteriorCard() {
             <LinkButton className="w-14 shrink-0 whitespace-nowrap font-semibold" onClick={() => select(d)}>{d.tag}</LinkButton>
             <span className="micro text-2xs">{tags.str(`${d.id}.mode`)}</span>
             <span className="num min-w-0 flex-1 text-right text-ink-2">{fmt(tags.num(`${d.id}.kw`), 1)} kW</span>
-            <PointToggle id={`${d.id}.on`} />
+            <Switch point={`${d.id}.on`} />
           </ListRow>
         ))}
         <div aria-hidden style={{ height: pg.reserve }} />
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </Card>
   );
 }
@@ -160,7 +158,7 @@ export function LightingHome() {
             <ListRow key={d.id} dense onClick={() => select(d)} className="comfortable:flex-col comfortable:justify-center comfortable:!items-start comfortable:!gap-0.5">
               <span className="w-20 shrink-0 font-medium comfortable:w-auto">{d.tag}</span>
               <span className="num min-w-0 flex-1 truncate text-ink-3 comfortable:hidden">{(d.meta as { lpdb?: string })?.lpdb} · {tags.num(`${d.id}.devices`)} addr</span>
-              <StateChip s={tags.str(`${d.id}.status`)} />
+              <StateChip state={tags.str(`${d.id}.status`)} />
             </ListRow>
           ))}
         </div>
@@ -197,11 +195,11 @@ function GroupControl({ g }: { g: DeviceDef }) {
           <div className="micro">Level</div>
           <div className={cx("big num text-display-lg", level > 0 ? undefined : "text-ink-3")}>{fmt(level, 0)}<span className="text-base text-ink-3">%</span></div>
         </div>
-        <PowerButton id={`${g.id}.on`} />
+        <PowerButton point={`${g.id}.on`} />
       </div>
-      <div className="flex-none"><PointSlider id={`${g.id}.level`} /></div>
-      <div className="flex flex-none items-center justify-between gap-2"><span className="micro">Scene</span><PointSeg id={`${g.id}.scene`} labels={{ off: "Off", eco: "Eco", normal: "Norm", full: "Full", night: "Night" }} /></div>
-      <div className="flex flex-none items-center justify-between gap-2"><span className="micro">Control</span><PointSeg id={`${g.id}.mode`} /></div>
+      <div className="flex-none"><Slider unit="%" point={`${g.id}.level`} /></div>
+      <div className="flex flex-none items-center justify-between gap-2"><span className="micro">Scene</span><SegmentedControl point={`${g.id}.scene`} labels={{ off: "Off", eco: "Eco", normal: "Norm", full: "Full", night: "Night" }} /></div>
+      <div className="flex flex-none items-center justify-between gap-2"><span className="micro">Control</span><SegmentedControl point={`${g.id}.mode`} /></div>
       <div className="grid flex-none grid-cols-3 gap-2">
         <Stat label="Occupancy"><span className="text-sm">{occ ? "Occupied" : "Vacant"}</span></Stat>
         <Stat label="Light level">{fmt(tags.num(`${g.id}.lux`), 0)}<span className="text-xs text-ink-3"> lx</span></Stat>
@@ -254,8 +252,8 @@ export function LightingDevice({ d }: { d: DeviceDef }) {
       const fail = tags.bool(`${d.id}.fail`);
       return (
         <ContextShell micro={`DALI luminaire · ${(d.meta as { watts?: number })?.watts ?? ""} W`} title={d.tag} sub={<DeviceHeaderSub d={d} />} right={<LocateButton d={d} />}>
-          <Led on={fail} color="var(--p4)" label={fail ? "Lamp failure — driver not responding" : "Lamp OK"} size={14} />
-          <Section title="Level (individual override)"><PointSlider id={`${d.id}.level`} /></Section>
+          <Led on={fail} color="var(--p4)" label={fail ? "Lamp failure — driver not responding" : "Lamp OK"} px={14} />
+          <Section title="Level (individual override)"><Slider unit="%" point={`${d.id}.level`} /></Section>
           {g && <Button onClick={() => select(g)}>Group {g.tag}</Button>}
           <Section title="Alarms"><AlarmMiniList filter={(a) => a.device === d.id} max={2} /></Section>
         </ContextShell>
@@ -264,16 +262,16 @@ export function LightingDevice({ d }: { d: DeviceDef }) {
     case "lt-ext":
       return (
         <ContextShell micro={`Exterior circuit · ${(d.meta as { db?: string })?.db ?? ""}`} title={d.tag} sub={<DeviceHeaderSub d={d} />}>
-          <div className="flex items-center justify-between"><span className="text-xs">Circuit</span><PointToggle id={`${d.id}.on`} /></div>
-          <div className="flex items-center justify-between"><span className="micro">Mode</span><PointSeg id={`${d.id}.mode`} /></div>
+          <div className="flex items-center justify-between"><span className="text-xs">Circuit</span><Switch point={`${d.id}.on`} /></div>
+          <div className="flex items-center justify-between"><span className="micro">Mode</span><SegmentedControl point={`${d.id}.mode`} /></div>
           <Section title="Circuit"><Kv label="Load">{fmt(tags.num(`${d.id}.kw`), 2)} kW</Kv><Kv label="Astronomical">On at dusk · off at dawn</Kv></Section>
-          <Section title="Load · 24 h"><FillSpark id={`${d.id}.kw`} hours={24} h={36} /></Section>
+          <Section title="Load · 24 h"><Sparkline point={`${d.id}.kw`} hours={24} height={36} /></Section>
         </ContextShell>
       );
     case "dali-line": {
       const groups = ofKind(reg, "lt-group").filter((g) => (g.meta as { line?: string })?.line === d.tag);
       return (
-        <ContextShell micro="DALI line controller" title={d.tag} sub={`${(d.meta as { lpdb?: string })?.lpdb ?? ""} · ${(d.meta as { ip?: string })?.ip ?? ""}`} right={<StateChip s={tags.str(`${d.id}.status`)} />}>
+        <ContextShell micro="DALI line controller" title={d.tag} sub={`${(d.meta as { lpdb?: string })?.lpdb ?? ""} · ${(d.meta as { ip?: string })?.ip ?? ""}`} right={<StateChip state={tags.str(`${d.id}.status`)} />}>
           <Section title="Line"><Kv label="Addresses in use">{tags.num(`${d.id}.devices`)} / 64</Kv><Kv label="Groups">{groups.length}</Kv></Section>
           <Section title="Groups on this line" grow><GroupRows groups={groups} /></Section>
         </ContextShell>
@@ -282,15 +280,15 @@ export function LightingDevice({ d }: { d: DeviceDef }) {
     case "occ":
       return (
         <ContextShell micro="Occupancy sensor" title={d.tag} sub={<DeviceHeaderSub d={d} />} right={<LocateButton d={d} />}>
-          <Led on={tags.bool(`${d.id}.occupied`)} label="Occupied" size={14} />
-          <Led on={tags.bool(`${d.id}.motion`)} label="Motion" size={14} />
+          <Led on={tags.bool(`${d.id}.occupied`)} label="Occupied" px={14} />
+          <Led on={tags.bool(`${d.id}.motion`)} label="Motion" px={14} />
         </ContextShell>
       );
     default:
       return (
         <ContextShell micro="Daylight sensor" title={d.tag} sub={<DeviceHeaderSub d={d} />} right={<LocateButton d={d} />}>
           <div className="big num text-display-lg">{fmt(tags.num(`${d.id}.lux`), 0)}<span className="text-base text-ink-3"> lx</span></div>
-          <Section title="Light level · 24 h"><FillSpark id={`${d.id}.lux`} hours={24} h={36} /></Section>
+          <Section title="Light level · 24 h"><Sparkline point={`${d.id}.lux`} hours={24} height={36} /></Section>
         </ContextShell>
       );
   }
@@ -309,7 +307,7 @@ function GroupRows({ groups }: { groups: DeviceDef[] }) {
           </ListRow>
         ))}
       </div>
-      <PageDots page={pg.page} pages={pg.pages} setPage={pg.setPage} />
+      <PageDots page={pg.page} pages={pg.pages} onPage={pg.setPage} />
     </div>
   );
 }
@@ -395,9 +393,9 @@ export function LightingGroupsWorkspace() {
   return (
     <WsLayout rail={<GroupsRail ids={[...sel]} clear={() => setSel(new Set())} floor={floor} />}>
       <div className="flex flex-none flex-wrap items-center gap-3">
-        <FilterChips<FloorF> value={floor} onChange={setFloor} options={[{ v: "all", label: "All", n: all.length }, ...(["GF", "FF", "RF", "SITE"] as const).map((f) => ({ v: f, label: f, n: all.filter((d) => d.floor === f).length }))]} />
+        <FilterChips<FloorF> value={floor} onChange={setFloor} options={[{ value: "all", label: "All", count: all.length }, ...(["GF", "FF", "RF", "SITE"] as const).map((f) => ({ value: f, label: f, count: all.filter((d) => d.floor === f).length }))]} />
         <span className="h-5 w-px bg-line" />
-        <FilterChips<StF> value={sf} onChange={setSf} options={[{ v: "all", label: "All" }, { v: "lit", label: "Lit", n: byFloor.filter((d) => match(d, "lit")).length }, { v: "off", label: "Off", n: byFloor.filter((d) => match(d, "off")).length }, { v: "manual", label: "Manual", n: byFloor.filter((d) => match(d, "manual")).length }, { v: "fail", label: "Lamp failure", n: byFloor.filter((d) => match(d, "fail")).length }]} />
+        <FilterChips<StF> value={sf} onChange={setSf} options={[{ value: "all", label: "All" }, { value: "lit", label: "Lit", count: byFloor.filter((d) => match(d, "lit")).length }, { value: "off", label: "Off", count: byFloor.filter((d) => match(d, "off")).length }, { value: "manual", label: "Manual", count: byFloor.filter((d) => match(d, "manual")).length }, { value: "fail", label: "Lamp failure", count: byFloor.filter((d) => match(d, "fail")).length }]} />
         <div className="flex-1" />
         <Button onClick={() => setSel(new Set(g.slice.map((d) => d.id)))}>Select page</Button>
         <Button onClick={() => setSel(new Set(items.map((d) => d.id)))}>Select all {items.length}</Button>
@@ -407,7 +405,7 @@ export function LightingGroupsWorkspace() {
       </div>
       <div className="flex flex-none items-center justify-between">
         <span className="micro">{items.length} groups · {sel.size} selected</span>
-        <PageDots page={g.page} pages={g.pages} setPage={g.setPage} />
+        <PageDots page={g.page} pages={g.pages} onPage={g.setPage} />
       </div>
     </WsLayout>
   );
@@ -431,13 +429,13 @@ export function LightingLogWorkspace() {
   const recs = useMemo(() => (data ?? []).map((r, i) => ({ ...r, key: `${r.t}-${r.group}-${i}` })), [data]);
   const rows = recs.filter((r) => src === "all" || r.source === src);
   const count = (s: Src) => recs.filter((r) => s === "all" || r.source === s).length;
-  const cols: Col<(typeof rows)[number]>[] = [
-    { key: "t", label: "Time", w: "5rem", className: "num", render: (r) => clock(r.t) },
-    { key: "tag", label: "Group", w: "6.5rem", render: (r) => <span className="font-medium">{r.tag}</span> },
-    { key: "room", label: "Space", w: "minmax(0,1fr)", render: (r) => r.room },
-    { key: "on", label: "Switched", w: "5.5rem", render: (r) => <span className={cx("chip", r.on && "is-lit")}>{r.on ? "ON" : "OFF"}</span> },
-    { key: "lvl", label: "Level", w: "4rem", className: "num text-right", render: (r) => `${r.level}%` },
-    { key: "src", label: "Source", w: "6.5rem", render: (r) => <span className={cx("micro", r.source === "emergency" ? "text-p2-text" : (r.source === "manual" || r.source === "gang") && "text-ink")}>{r.source}</span> },
+  const cols: Column<(typeof rows)[number]>[] = [
+    { key: "t", label: "Time", width: "5rem", className: "num", render: (r) => clock(r.t) },
+    { key: "tag", label: "Group", width: "6.5rem", render: (r) => <span className="font-medium">{r.tag}</span> },
+    { key: "room", label: "Space", width: "minmax(0,1fr)", render: (r) => r.room },
+    { key: "on", label: "Switched", width: "5.5rem", render: (r) => <span className={cx("chip", r.on && "is-lit")}>{r.on ? "ON" : "OFF"}</span> },
+    { key: "lvl", label: "Level", width: "4rem", className: "num text-right", render: (r) => `${r.level}%` },
+    { key: "src", label: "Source", width: "6.5rem", render: (r) => <span className={cx("micro", r.source === "emergency" ? "text-p2-text" : (r.source === "manual" || r.source === "gang") && "text-ink")}>{r.source}</span> },
   ];
   const topRooms = useMemo(() => {
     const m = new Map<string, number>();
@@ -453,10 +451,10 @@ export function LightingLogWorkspace() {
       </RailCard>
     }>
       <div className="flex flex-none flex-wrap items-center gap-3">
-        <Seg label="Log period" value={rng} onChange={setRng} options={[{ v: "today", label: "Today" }, { v: "24h", label: "24 h" }, { v: "7d", label: "7 days" }]} />
-        <FilterChips<Src> value={src} onChange={setSrc} options={(["all", "auto", "schedule", "manual", "gang", "emergency"] as Src[]).map((s) => ({ v: s, label: s === "all" ? "All sources" : s, n: count(s) }))} />
+        <SegmentedControl label="Log period" value={rng} onChange={setRng} options={[{ value: "today", label: "Today" }, { value: "24h", label: "24 h" }, { value: "7d", label: "7 days" }]} />
+        <FilterChips<Src> value={src} onChange={setSrc} options={(["all", "auto", "schedule", "manual", "gang", "emergency"] as Src[]).map((s) => ({ value: s, label: s === "all" ? "All sources" : s, count: count(s) }))} />
       </div>
-      <PagedTable label="Lighting switching log" rows={rows} cols={cols} rowKey={(r) => r.key} empty={loading && !data ? "Loading…" : "No switching recorded for this range — records accumulate while the gateway runs"} />
+      <DataTable label="Lighting switching log" rows={rows} columns={cols} rowKey={(r) => r.key} empty={loading && !data ? "Loading…" : "No switching recorded for this range — records accumulate while the gateway runs"} />
     </WsLayout>
   );
 }

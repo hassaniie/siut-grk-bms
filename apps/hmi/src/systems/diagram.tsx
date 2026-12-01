@@ -13,8 +13,7 @@
 import { Maximize2, Minus, Move, Plus } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useView } from "@/state/view";
-import { rootPx } from "@/ui/primitives";
-import { IconButton } from "@/ui";
+import { IconButton, rootPx } from "@/ui";
 
 /** the smallest text a diagram may show, in screen pixels */
 export const MIN_TEXT_PX = 11;

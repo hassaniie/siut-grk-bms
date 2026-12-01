@@ -209,7 +209,7 @@ export function RoofTank({ rect, height, base, pal, cut = false }: { rect: [numb
 /** the water equipment on one floor (inside the floor's group, so it follows explode and cut) */
 export function WaterPlant({ floor, pal }: { floor: FloorId; pal: Palette3D }) {
   const reg = useLive((s) => s.registry);
-  const devices = useMemo(() => (reg?.devices ?? []).filter((d) => d.floor === floor && d.pos && ["pump", "valve", "flowmeter", "ptx"].includes(d.kind)), [reg, floor]);
+  const devices = useMemo(() => (reg?.devices ?? []).filter((d) => d.floor === floor && d.pos && ["pump", "valve", "flowmeter", "ptx", "ro"].includes(d.kind)), [reg, floor]);
   const mats = useMemo(() => ({
     body: new THREE.MeshStandardMaterial({ color: pal.dev, roughness: 0.6 }),
     dark: new THREE.MeshStandardMaterial({ color: pal.devDark, roughness: 0.7 }),
@@ -229,8 +229,8 @@ export function WaterPlant({ floor, pal }: { floor: FloorId; pal: Palette3D }) {
         return (
           // symbol size, as the other device models: pumps 1.8× and turned north-south (the duty and standby pumps stand
           // side by side), inline devices 1.4×
-          <group key={d.id} position={at} rotation={[0, d.kind === "pump" ? PI / 2 : 0, 0]} scale={d.kind === "pump" ? 1.8 : 1.4} {...pick(d.id, d.floor)}>
-            {d.kind === "pump" ? <Pump {...props} /> : d.kind === "valve" ? <Valve {...props} /> : d.kind === "flowmeter" ? <FlowMeter {...props} /> : <PressureTx {...props} />}
+          <group key={d.id} position={at} rotation={[0, d.kind === "pump" ? PI / 2 : 0, 0]} scale={d.kind === "pump" ? 1.8 : d.kind === "ro" ? 1 : 1.4} {...pick(d.id, d.floor)}>
+            {d.kind === "pump" ? <Pump {...props} /> : d.kind === "valve" ? <Valve {...props} /> : d.kind === "flowmeter" ? <FlowMeter {...props} /> : d.kind === "ro" ? <RoSkid {...props} /> : <PressureTx {...props} />}
           </group>
         );
       })}
@@ -360,6 +360,81 @@ function PressureTx({ d, pal, mats }: PartProps) {
       <mesh material={mats.body} position={[0, PIPE_Y + 0.27, 0]} rotation={[PI / 2, 0, 0]} castShadow><cylinderGeometry args={[0.09, 0.09, 0.06, 20]} /></mesh>
       <mesh material={state} position={[0, PIPE_Y + 0.27, 0.032]} rotation={[PI / 2, 0, 0]}><cylinderGeometry args={[0.065, 0.065, 0.005, 20]} /></mesh>
       <Outline id={d.id} size={[0.75, 0.75, 0.3]} y={0.37} pal={pal} />
+    </>
+  );
+}
+
+/** the dialysis RO plant (real size, about 2.6 m): membrane pressure tubes on a rack, the high-pressure pump, the control
+ * panel and the product-water tank. The panel screen and a band along the rack carry the plant state (water while it
+ * produces, neutral on standby or flush, orange on a fault); the product line runs dots while permeate flows and turns
+ * orange when the conductivity is over the dialysis limit (20 µS/cm), the clinically critical alarm. */
+function RoSkid({ d, pal, mats }: PartProps) {
+  const motionOk = useMotionOk();
+  const geo = useMemo(() => {
+    const tubes: THREE.BufferGeometry[] = [];
+    for (const y of [0.62, 0.9]) for (const z of [-0.18, 0.18]) tubes.push(cyl(0.11, 0.11, 2.1, { at: [0.1, y, z], rot: [0, 0, PI / 2] }));
+    const caps: THREE.BufferGeometry[] = [];
+    for (const y of [0.62, 0.9]) for (const z of [-0.18, 0.18]) for (const x of [-0.97, 1.17]) caps.push(cyl(0.125, 0.125, 0.06, { at: [x, y, z], rot: [0, 0, PI / 2] }));
+    const posts: THREE.BufferGeometry[] = [];
+    for (const x of [-0.85, 1.05]) for (const z of [-0.36, 0.36]) posts.push(box(0.05, 1.0, 0.05, { at: [x, 0.55, z] }));
+    return {
+      base: box(2.7, 0.1, 0.95, { at: [0, 0.05, 0] }),
+      tubes: merge(...tubes),
+      caps: merge(...caps),
+      rack: merge(...posts, box(2.0, 0.04, 0.04, { at: [0.1, 1.05, -0.36] }), box(2.0, 0.04, 0.04, { at: [0.1, 1.05, 0.36] })),
+      pump: merge(cyl(0.13, 0.13, 0.45, { at: [-1.05, 0.3, 0.1], rot: [0, 0, PI / 2] }), cyl(0.15, 0.15, 0.12, { at: [-0.78, 0.3, 0.1], rot: [0, 0, PI / 2] })),
+      panel: box(0.45, 0.85, 0.22, { at: [-1.1, 0.55, -0.3] }),
+      tank: cyl(0.42, 0.42, 1.3, { at: [0, 0.65, 1.15] }, 28),
+      line: merge(cyl(0.04, 0.04, 0.95, { at: [0.6, 0.62, 0.62], rot: [PI / 2, 0, 0] }), cyl(0.04, 0.04, 0.6, { at: [0.3, 0.62, 1.1], rot: [0, 0, PI / 2] })),
+    };
+  }, []);
+  useEffect(() => () => Object.values(geo).forEach((g) => g.dispose()), [geo]);
+  const status = () => tags.str(`${d.id}.status`);
+  const state = useStateMat(pal, () => { const s = status(); return s === "fault" ? pal.p2 : s === "running" ? pal.water : pal.devOff; });
+  const quality = useStateMat(pal, () => (tags.num(`${d.id}.cond`) >= 20 ? pal.p2 : tags.num(`${d.id}.permeate`) > 0 ? pal.water : pal.devOff));
+  const tube = useMemo(() => new THREE.MeshStandardMaterial({ color: pal.dev, roughness: 0.35 }), [pal]);
+  useEffect(() => () => tube.dispose(), [tube]);
+  // product-line dots: along the line from the rack's outlet to the tank
+  const path = useMemo(() => [new THREE.Vector3(0.6, 0.62, 0.15), new THREE.Vector3(0.6, 0.62, 1.1), new THREE.Vector3(0.0, 0.62, 1.1)], []);
+  const N = 5;
+  const dots = useRef<THREE.InstancedMesh>(null);
+  const ph = useRef(0);
+  const prev = useRef(0);
+  useFrame(({ clock }) => {
+    const m = dots.current;
+    if (!m) return;
+    const dt = Math.min(0.25, Math.max(0, clock.elapsedTime - prev.current));
+    prev.current = clock.elapsedTime;
+    const on = tags.num(`${d.id}.permeate`) > 0;
+    const L = path[0].distanceTo(path[1]) + path[1].distanceTo(path[2]);
+    if (on && motionOk) { ph.current = (ph.current + dt * 0.35) % (L / N); markMotion(20); }
+    for (let i = 0; i < N; i++) {
+      let s = i * (L / N) + ph.current;
+      const l0 = path[0].distanceTo(path[1]);
+      if (s <= l0) tmpPV.lerpVectors(path[0], path[1], s / l0);
+      else { s -= l0; tmpPV.lerpVectors(path[1], path[2], Math.min(1, s / path[1].distanceTo(path[2]))); }
+      tmpPS.setScalar(on ? 1 : 0.0001);
+      m.setMatrixAt(i, tmpPM.compose(tmpPV, tmpPQ.identity(), tmpPS));
+    }
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <mesh geometry={geo.base} material={mats.dark} receiveShadow />
+      <mesh geometry={geo.rack} material={mats.pipe} />
+      <mesh geometry={geo.tubes} material={tube} castShadow />
+      <mesh geometry={geo.caps} material={mats.pipe} />
+      <mesh geometry={geo.pump} material={mats.body} castShadow />
+      <mesh geometry={geo.panel} material={mats.body} castShadow />
+      {/* the panel's screen and a band along the rack: the plant state */}
+      <mesh position={[-1.1, 0.75, -0.188]} material={state}><boxGeometry args={[0.3, 0.2, 0.005]} /></mesh>
+      <mesh position={[0.1, 1.09, 0.36]} material={state}><boxGeometry args={[1.8, 0.025, 0.05]} /></mesh>
+      <mesh geometry={geo.tank} material={mats.body} castShadow />
+      <mesh geometry={geo.line} material={quality} />
+      <instancedMesh ref={dots} args={[undefined, quality, N]} frustumCulled={false} raycast={() => null}>
+        <sphereGeometry args={[0.065, 10, 8]} />
+      </instancedMesh>
+      <Outline id={d.id} size={[2.8, 1.4, 3.3]} y={0.68} pal={pal} />
     </>
   );
 }

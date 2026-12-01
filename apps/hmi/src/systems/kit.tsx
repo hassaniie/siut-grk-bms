@@ -93,9 +93,10 @@ export const openWs = (id: string) => () => useView.getState().openWorkspace(id)
 export interface Col<T> { key: string; label: ReactNode; w: string; render: (r: T) => ReactNode; className?: string }
 
 /** Fixed-height table that pages instead of scrolling. Use DataTable from "@/ui" (`columns`, `onSelect`). */
-export function PagedTable<T>({ rows, cols, rowKey, onRow, selected, rowRem = 2.25, empty = "No records", footer, dense }: { rows: T[]; cols: Col<T>[]; rowKey: (r: T) => string; onRow?: (r: T) => void; selected?: string | null; rowRem?: number; empty?: ReactNode; footer?: ReactNode; dense?: boolean }) {
+export function PagedTable<T>({ label, rows, cols, rowKey, onRow, selected, rowRem = 2.25, empty = "No records", footer, dense }: { label: string; rows: T[]; cols: Col<T>[]; rowKey: (r: T) => string; onRow?: (r: T) => void; selected?: string | null; rowRem?: number; empty?: ReactNode; footer?: ReactNode; dense?: boolean }) {
   return (
     <DataTable
+      label={label}
       rows={rows}
       rowKey={rowKey}
       columns={cols.map((c) => ({ key: c.key, label: c.label, width: c.w, render: c.render, className: c.className }))}

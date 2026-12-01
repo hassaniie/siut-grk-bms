@@ -1413,6 +1413,12 @@
     flex: 1;
     flex-direction: column;
   }
+  .dt-grid {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
   .dt-body {
     min-height: 0;
     flex: 1;

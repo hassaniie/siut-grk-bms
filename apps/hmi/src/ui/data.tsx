@@ -90,8 +90,8 @@ export interface DataTableProps<T> {
   onSort?: (key: string) => void;
   /** FilterChips above the table */
   filters?: { value: string; options: FilterOption[]; onChange: (v: string) => void };
-  /** the table's accessible name */
-  label?: string;
+  /** the table's accessible name ("Active alarms"): screen readers announce it on entering the table */
+  label: string;
   /** after the page dots (export, add) */
   footer?: ReactNode;
   /** "214 rows"; false to hide */
@@ -122,21 +122,43 @@ export function DataTable<T>({ columns, rows, rowKey, selected, onSelect, empty 
   const slice = useMemo(() => rows.slice(p * per, p * per + per), [rows, p, per]);
   const tpl = columns.map((c) => c.width).join(" ");
   const rowStyle: CSSProperties = { gridTemplateColumns: tpl, ...(rowRem ? { height: `${rowRem}rem` } : {}) };
-  const onKey = (r: T) => (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      onSelect?.(r);
-    }
+  // A selectable table is one Tab stop (the grid pattern): the selected row, else the first, takes focus; the arrow keys,
+  // Home and End move between the rows of the page and Page Up / Page Down turn the page.
+  const pendingFocus = useRef<"first" | "last" | null>(null);
+  const focusRow = (i: number) => ref.current?.querySelectorAll<HTMLElement>("[role=row]")[i]?.focus();
+  useEffect(() => {
+    if (!pendingFocus.current) return;
+    focusRow(pendingFocus.current === "first" ? 0 : slice.length - 1);
+    pendingFocus.current = null;
+  });
+  const tabRow = onSelect ? Math.max(0, slice.findIndex((r) => rowKey(r) === selected)) : -1;
+  const onKey = (r: T, i: number) => (e: KeyboardEvent<HTMLDivElement>) => {
+    const turn = (to: number, at: "first" | "last") => {
+      if (to < 0 || to >= pages || to === p) return;
+      pendingFocus.current = at;
+      setPage(to);
+    };
+    if (e.key === "Enter" || e.key === " ") onSelect?.(r);
+    else if (e.key === "ArrowDown") (i < slice.length - 1 ? focusRow(i + 1) : turn(p + 1, "first"));
+    else if (e.key === "ArrowUp") (i > 0 ? focusRow(i - 1) : turn(p - 1, "last"));
+    else if (e.key === "Home") focusRow(0);
+    else if (e.key === "End") focusRow(slice.length - 1);
+    else if (e.key === "PageDown") turn(p + 1, "first");
+    else if (e.key === "PageUp") turn(p - 1, "first");
+    else return;
+    e.preventDefault();
   };
   const countText = count === false ? null : (count ?? ((n: number) => `${n.toLocaleString()} ${n === 1 ? "row" : "rows"}`))(rows.length);
   return (
-    <div className="dt" role={onSelect ? "grid" : "table"} aria-label={label} aria-rowcount={rows.length + 1}>
+    <div className="dt">
       {filters && (
         <div className="mb-2 flex-none">
           <FilterChips value={filters.value} options={filters.options} onChange={filters.onChange} label={label ? `Filter ${label.toLowerCase()}` : undefined} />
         </div>
       )}
-      <div ref={head} className="trow head" role="row" style={{ gridTemplateColumns: tpl }}>
+      {/* the filters and the page dots sit outside the table: a table holds only rows */}
+      <div className="dt-grid" role={onSelect ? "grid" : "table"} aria-label={label} aria-rowcount={rows.length + 1}>
+      <div ref={head} className="trow head" role="row" aria-rowindex={1} style={{ gridTemplateColumns: tpl }}>
         {columns.map((c) => {
           const sorted = sort?.key === c.key ? (sort.dir === "asc" ? "ascending" : "descending") : undefined;
           return (
@@ -166,9 +188,9 @@ export function DataTable<T>({ columns, rows, rowKey, selected, onSelect, empty 
                   role="row"
                   aria-rowindex={p * per + i + 2}
                   aria-selected={onSelect ? selected === k : undefined}
-                  tabIndex={onSelect ? 0 : undefined}
+                  tabIndex={onSelect ? (i === tabRow ? 0 : -1) : undefined}
                   onClick={onSelect ? () => onSelect(r) : undefined}
-                  onKeyDown={onSelect ? onKey(r) : undefined}
+                  onKeyDown={onSelect ? onKey(r, i) : undefined}
                   className={cx("trow", onSelect && "is-clickable", selected === k && "is-selected", dense && "is-dense")}
                   style={rowStyle}
                 >
@@ -180,6 +202,7 @@ export function DataTable<T>({ columns, rows, rowKey, selected, onSelect, empty 
                 </div>
               );
             })}
+      </div>
       </div>
       <div className="dt-foot">
         {countText && <span className="micro">{countText}</span>}

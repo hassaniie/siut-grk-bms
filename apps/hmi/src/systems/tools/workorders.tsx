@@ -114,7 +114,7 @@ export function WorkOrdersView({ tabs, toggle, initial }: { tabs: ReactNode; tog
           </>
         )}
       </div>
-      <PagedTable rows={rows} cols={cols} rowKey={(w) => w.id} selected={sel} onRow={(w) => { setSel(w.id); setCreating(false); }} empty={loading && !data ? "Loading…" : sf === "closed" ? "No closed work orders" : "No work orders waiting"} footer={
+      <PagedTable label="Work orders" rows={rows} cols={cols} rowKey={(w) => w.id} selected={sel} onRow={(w) => { setSel(w.id); setCreating(false); }} empty={loading && !data ? "Loading…" : sf === "closed" ? "No closed work orders" : "No work orders waiting"} footer={
         <div className={cx("flex min-w-0 items-center gap-1.5", note && !note.ok ? "text-p1-text" : undefined)}>
           <Button icon={Plus} disabled={!canAck} onClick={() => { setCreating(true); setSel(null); }} reason="Your role cannot acknowledge">New work order</Button>
           <Button icon={Download} onClick={() => exportCsv().then(() => setNote({ ok: true, text: "CSV saved: open and recent closed orders" }), (e: Error) => setNote({ ok: false, text: e.message }))} hint="For a CMMS import or a spreadsheet">Export CSV</Button>

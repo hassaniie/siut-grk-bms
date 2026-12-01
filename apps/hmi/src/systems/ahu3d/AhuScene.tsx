@@ -511,7 +511,12 @@ export default function AhuScene({ device, pal, dark, focus, onPick, anchors, on
       camera={{ position: lay.camera, fov: 34, near: 0.1, far: 200 }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       className="touch-none"
-      onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05; }}
+      onCreated={({ gl }) => {
+        gl.toneMapping = THREE.ACESFilmicToneMapping;
+        gl.toneMappingExposure = 1.05;
+        gl.domElement.setAttribute("role", "img");
+        gl.domElement.setAttribute("aria-label", "3D view of the air handling unit");
+      }}
       onPointerMissed={() => onPick(null)}
     >
       <Driver fast={fast} />

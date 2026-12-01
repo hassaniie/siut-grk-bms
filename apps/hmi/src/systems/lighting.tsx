@@ -456,7 +456,7 @@ export function LightingLogWorkspace() {
         <Seg label="Log period" value={rng} onChange={setRng} options={[{ v: "today", label: "Today" }, { v: "24h", label: "24 h" }, { v: "7d", label: "7 days" }]} />
         <FilterChips<Src> value={src} onChange={setSrc} options={(["all", "auto", "schedule", "manual", "gang", "emergency"] as Src[]).map((s) => ({ v: s, label: s === "all" ? "All sources" : s, n: count(s) }))} />
       </div>
-      <PagedTable rows={rows} cols={cols} rowKey={(r) => r.key} empty={loading && !data ? "Loading…" : "No switching recorded for this range — records accumulate while the gateway runs"} />
+      <PagedTable label="Lighting switching log" rows={rows} cols={cols} rowKey={(r) => r.key} empty={loading && !data ? "Loading…" : "No switching recorded for this range — records accumulate while the gateway runs"} />
     </WsLayout>
   );
 }

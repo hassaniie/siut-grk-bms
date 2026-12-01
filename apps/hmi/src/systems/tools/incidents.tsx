@@ -131,7 +131,7 @@ function IncidentDetail({ i, isOpen }: { i: Incident; isOpen: boolean }) {
           </section>
           <section className="flex min-h-0 flex-1 flex-col">
             <div className="micro mb-1">Alarms in this incident · {members.length} ({activeOf(i, alarms)} active)</div>
-            <PagedTable rows={members} cols={cols} rowKey={(m) => m.id} empty="No alarms" dense />
+            <PagedTable label="Alarms in this incident" rows={members} cols={cols} rowKey={(m) => m.id} empty="No alarms" dense />
           </section>
         </div>
         <section className="flex min-h-0 flex-col">

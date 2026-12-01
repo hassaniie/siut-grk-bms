@@ -712,7 +712,7 @@ export function HvacIdaWorkspace() {
       <div className="flex flex-none flex-wrap items-center gap-2">
         <FilterChips<string> value={type} onChange={setType} options={[{ v: "all", label: "All findings", n: list.length }, ...IDA_TYPES.map((t) => ({ v: t.type, label: t.type, n: list.filter((f) => f.type === t.type).length }))]} />
       </div>
-      <PagedTable rows={rows} cols={cols} rowKey={(f) => f.key} selected={sel} onRow={(f) => setSel(f.key)} empty={loading && !data ? "Analysing…" : "No abnormal patterns: every unit is behaving normally"} />
+      <PagedTable label="Fault findings" rows={rows} cols={cols} rowKey={(f) => f.key} selected={sel} onRow={(f) => setSel(f.key)} empty={loading && !data ? "Analysing…" : "No abnormal patterns: every unit is behaving normally"} />
     </WsLayout>
   );
 }
@@ -793,7 +793,7 @@ export function HvacEnergyWorkspace() {
           <span className="micro">Units ranked · {fmt(totalKwh / 1000, 1)} MWh metered (AHU fans and heater, split ACs)</span>
           <Seg label="Rank units" value={by} onChange={setBy} options={[{ v: "kwh", label: "By energy" }, { v: "hours", label: "By running hours" }]} />
         </div>
-        <PagedTable rows={rows} cols={cols} rowKey={(x) => x.id} selected={sel} onRow={(x) => setSel(x.id)} />
+        <PagedTable label="HVAC unit energy and running hours" rows={rows} cols={cols} rowKey={(x) => x.id} selected={sel} onRow={(x) => setSel(x.id)} />
       </div>
     </WsLayout>
   );

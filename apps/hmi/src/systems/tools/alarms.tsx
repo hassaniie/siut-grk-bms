@@ -125,7 +125,7 @@ function ActiveTab({ tabs }: { tabs: ReactNode }) {
         </button>
           </Tooltip>
       </div>
-      <PagedTable rows={rows} cols={cols} rowKey={(a) => a.id} selected={focus} onRow={(a) => setFocus(a.id)} empty="No active alarms match — the plant is healthy" footer={
+      <PagedTable label="Active alarms" rows={rows} cols={cols} rowKey={(a) => a.id} selected={focus} onRow={(a) => setFocus(a.id)} empty="No active alarms match — the plant is healthy" footer={
         <div className="flex items-center gap-1.5">
           <Button icon={Check} disabled={!canAck || !rows.some(isUnack)} onClick={() => ackAlarms(rows.filter(isUnack).map((a) => a.id))} reason={!canAck ? "Your role cannot acknowledge" : undefined}>Ack all shown ({rows.filter(isUnack).length})</Button>
           <Button disabled={!canAck || !selected.some(isUnack)} onClick={() => { ackAlarms(selected.filter(isUnack).map((a) => a.id)); setSel(new Set()); }} reason={!canAck ? "Your role cannot acknowledge" : undefined}>Ack selected ({selected.length})</Button>
@@ -175,7 +175,7 @@ function HistoryTab({ tabs }: { tabs: ReactNode }) {
         <Seg label="History period" value={rng} onChange={setRng} options={[{ v: "24h", label: "24 h" }, { v: "7d", label: "7 days" }, { v: "30d", label: "30 days" }]} />
         <FilterChips<SysF> value={sys} onChange={setSys} options={SYS_OPTS.map((s) => ({ v: s, label: s === "all" ? "All systems" : sysLbl(s), n: list.filter((a) => s === "all" || a.system === s).length }))} />
       </div>
-      <PagedTable rows={rows} cols={cols} rowKey={(a) => a.key} selected={focus} onRow={(a) => setFocus(a.key)} empty={loading && !data ? "Loading…" : "No alarms in this range"} />
+      <PagedTable label="Alarm history" rows={rows} cols={cols} rowKey={(a) => a.key} selected={focus} onRow={(a) => setFocus(a.key)} empty={loading && !data ? "Loading…" : "No alarms in this range"} />
     </WsLayout>
   );
 }
@@ -255,7 +255,7 @@ function EventsTab({ tabs }: { tabs: ReactNode }) {
         <Seg label="Events period" value={rng} onChange={setRng} options={[{ v: "24h", label: "24 h" }, { v: "7d", label: "7 days" }, { v: "30d", label: "30 days" }]} />
         <FilterChips<KindF> value={kind} onChange={setKind} options={kinds.map((k) => ({ v: k, label: k === "all" ? "All events" : k, n: k === "all" ? list.length : list.filter((e) => e.kind === k).length }))} />
       </div>
-      <PagedTable rows={rows} cols={cols} rowKey={(e) => String(e.id)} empty={loading && !data ? "Loading…" : "No events in this range"} dense />
+      <PagedTable label="Audit trail" rows={rows} cols={cols} rowKey={(e) => String(e.id)} empty={loading && !data ? "Loading…" : "No events in this range"} dense />
     </WsLayout>
   );
 }

@@ -226,7 +226,7 @@ export function ReportsWorkspace() {
       {data?.summary && <div className="flex flex-none flex-wrap gap-x-5 gap-y-1 text-xs">{data.summary.map(([k, v]) => <span key={k}><span className="micro">{k}</span> <span className="num ml-1">{v}</span></span>)}</div>}
       {!allowed && <div className="flex-none text-xs text-p3-text">Your role can view but not export reports.</div>}
       <div className="panel flex min-h-0 flex-1 flex-col p-2">
-        {loading && !data ? <Empty>Preparing report…</Empty> : data ? <PagedTable rows={rowsI} cols={cols} rowKey={(x) => String(x.i)} dense empty="No records for this period" /> : <Empty>No data</Empty>}
+        {loading && !data ? <Empty>Preparing report…</Empty> : data ? <PagedTable label={def.title} rows={rowsI} cols={cols} rowKey={(x) => String(x.i)} dense empty="No records for this period" /> : <Empty>No data</Empty>}
       </div>
     </WsLayout>
   );

@@ -547,7 +547,7 @@ export function FireDevicesWorkspace() {
         <span className="h-5 w-px bg-line" />
         <FilterChips<KindFilter> value={kf} onChange={setKf} options={[{ v: "all", label: "All types" }, { v: "smoke", label: "Smoke" }, { v: "heat", label: "Heat" }, { v: "mcp", label: "MCP" }, { v: "sounder", label: "Sounders" }]} />
       </div>
-      <PagedTable rows={rows} cols={cols} rowKey={(d) => d.id} selected={sel} onRow={(d) => setSel(d.id)} empty={sf === "abnormal" ? "All fire devices are normal" : "No devices match"} />
+      <PagedTable label="Fire devices" rows={rows} cols={cols} rowKey={(d) => d.id} selected={sel} onRow={(d) => setSel(d.id)} empty={sf === "abnormal" ? "All fire devices are normal" : "No devices match"} />
     </WsLayout>
   );
 }
@@ -661,7 +661,7 @@ export function FireCeWorkspace() {
       <div className="min-h-0 grow-8 basis-0"><CeMatrix runs={runs} /></div>
       <div className="panel flex min-h-0 grow-5 basis-0 flex-col p-3">
         <div className="micro mb-1 flex-none">Automation runs · CE-01 fire · CE-02 standby power · CE-03 water</div>
-        <PagedTable rows={runs} cols={cols} rowKey={(r) => r.id} selected={run?.id} onRow={(r) => setSel(r.id)} empty="No cause & effect sequence has run yet — try a fire scenario in Settings" />
+        <PagedTable label="Cause and effect runs" rows={runs} cols={cols} rowKey={(r) => r.id} selected={run?.id} onRow={(r) => setSel(r.id)} empty="No cause & effect sequence has run yet — try a fire scenario in Settings" />
       </div>
     </WsLayout>
   );

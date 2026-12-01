@@ -50,6 +50,7 @@ export default function LoginScene({ beat, frame, live, reduced, leaving, onRead
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.05;
+        gl.domElement.setAttribute("aria-hidden", "true"); // backdrop only
       }}
     >
       <PerformanceMonitor onDecline={() => setDegraded(true)} />

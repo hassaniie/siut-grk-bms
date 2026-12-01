@@ -97,7 +97,7 @@ function MaintenanceQueue({ tabs, toggle, openWo }: { tabs: ReactNode; toggle: R
         <span className="h-5 w-px bg-line" />
         <FilterChips<MF> value={mf} onChange={setMf} options={[{ v: "all", label: "All" }, { v: "open", label: "Needs a work order", n: all.filter((a) => !a.wo).length }, { v: "wo", label: "Work order raised", n: all.filter((a) => a.wo).length }]} />
       </div>
-      <PagedTable rows={rows} cols={cols} rowKey={(a) => a.id} selected={focus} onRow={(a) => setFocus(a.id)} empty="Nothing waiting for maintenance" footer={
+      <PagedTable label="Maintenance queue" rows={rows} cols={cols} rowKey={(a) => a.id} selected={focus} onRow={(a) => setFocus(a.id)} empty="Nothing waiting for maintenance" footer={
         <div className="flex min-w-0 items-center gap-1.5">
           <Button icon={ClipboardList} disabled={!canAck || busy || !open.length} onClick={() => void order(open)} hint="One work order per item, sent to the maintenance desk" reason={!canAck ? "Your role cannot acknowledge" : undefined}>Raise work orders ({open.length})</Button>
           <Button disabled={!canAck || !rows.some(isUnack)} onClick={() => ackAlarms(rows.filter(isUnack).map((a) => a.id))} hint="Mark as seen without a work order" reason={!canAck ? "Your role cannot acknowledge" : undefined}>Mark all shown seen ({rows.filter(isUnack).length})</Button>
@@ -274,7 +274,7 @@ export function OverridesTab({ tabs }: { tabs: ReactNode }) {
         {tabs}
         <FilterChips<OF> value={kf} onChange={setKf} options={[{ v: "all", label: "All", n: all.length }, ...(Object.keys(KIND_LABEL) as Override["kind"][]).map((k) => ({ v: k, label: KIND_LABEL[k], n: all.filter((o) => o.kind === k).length }))]} />
       </div>
-      <PagedTable rows={rows} cols={cols} rowKey={(o) => o.key} selected={focus} onRow={(o) => setFocus(o.key)} empty={<span className="flex items-center gap-2"><ShieldCheck className="ic" aria-hidden /> Nothing overridden: every system is under automatic control</span>} />
+      <PagedTable label="Overrides" rows={rows} cols={cols} rowKey={(o) => o.key} selected={focus} onRow={(o) => setFocus(o.key)} empty={<span className="flex items-center gap-2"><ShieldCheck className="ic" aria-hidden /> Nothing overridden: every system is under automatic control</span>} />
     </WsLayout>
   );
 }

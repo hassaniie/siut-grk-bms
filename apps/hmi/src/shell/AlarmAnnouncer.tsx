@@ -29,8 +29,13 @@ export function AlarmAnnouncer() {
       timer.current = setTimeout(() => {
         const q = queue.current.sort((x, y) => x.priority - y.priority || y.activeAt - x.activeAt);
         queue.current = [];
-        timer.current = null;
-        setText(q.length === 1 ? say(q[0]) : `${q.length} new alarms. ${say(q[0])}`);
+        // cleared first: a live region that is set to the text it already holds is not read again
+        setText("");
+        const msg = q.length === 1 ? say(q[0]) : `${q.length} new alarms. ${say(q[0])}`;
+        timer.current = setTimeout(() => {
+          timer.current = null;
+          setText(msg);
+        }, 100);
       }, 1200);
     });
     return () => {

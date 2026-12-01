@@ -61,7 +61,7 @@ export function OnCallView({ head }: { head: ReactNode }) {
           <b>Outbox only.</b> {data.delivery.describe}. Nothing reaches a phone until the site connects a messaging gateway (BMS_NOTIFY_WEBHOOK) and sets BMS_NOTIFY_LIVE=true.
         </div>
       )}
-      <PagedTable rows={rows} cols={cols} rowKey={(m) => m.id} selected={sel} onRow={(m) => setSel(m.id)} empty={loading && !data ? "Loading…" : "No messages: no incident has gone unacknowledged long enough to call anyone"} />
+      <PagedTable label="On-call staff" rows={rows} cols={cols} rowKey={(m) => m.id} selected={sel} onRow={(m) => setSel(m.id)} empty={loading && !data ? "Loading…" : "No messages: no incident has gone unacknowledged long enough to call anyone"} />
     </WsLayout>
   );
 }

@@ -274,8 +274,15 @@ runs, and read live-data changes (a level, a forecast line, an alarm) for what t
   the markup too (`sr-only` text or `aria-label`).
 - **Headings and names.** The shell's `h1` (screen-reader only) names the view; `Card`, `Dialog` and `Drawer` titles
   are `h2`, so a screen reader can jump card to card. Every control has an accessible name: `Switch`, `Toggle`,
-  `SegmentedControl` and `Seg` require `label` (the row label they sit beside). A `DataTable` with `onSelect` is a
-  `grid`; a table drawn by hand (the cause-and-effect matrix) carries `role="table"`, rows, column and row headers.
+  `SegmentedControl` and `Seg` require `label` (the row label they sit beside). `DataTable` and `PagedTable` require
+  `label` too ("Active alarms"). A `DataTable` with `onSelect` is a `grid` and one Tab stop: the arrow keys, Home and
+  End move between rows, Page Up / Page Down turn the page, Enter or Space selects. A table drawn by hand (the
+  cause-and-effect matrix) carries `role="table"`, rows, column and row headers. The shell's side panels are named
+  regions ("Context", "System cards"); the 3D canvases are `role="img"` with a name (the floor stack, lists and cards
+  carry the same information as controls); a decorative canvas is `aria-hidden`.
+- **Drawers and Escape.** Opened from its handle, a side drawer takes focus; Escape inside closes it and returns focus
+  to the handle. Escape closes the innermost layer first (a tooltip, a menu, then the drawer), so a focused control
+  showing its tooltip needs two presses. Side drawers are non-modal: focus is not trapped.
 - **Dim with a token, not opacity.** Muted text is `text-ink-3` (4.5:1); `opacity-*` on text fails contrast (a zero
   count at 35 % was 2.9:1). Opacity is for decoration beside it and for disabled entries, through the token utilities `opacity-disabled` and
   `opacity-stale` (never a raw `opacity-55`).

@@ -60,6 +60,9 @@ export default function HospitalScene({ pip }: { pip?: boolean }) {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.05;
         const el = gl.domElement;
+        // a picture to assistive tech: the floor stack, room list and system cards carry the same information as controls
+        el.setAttribute("role", "img");
+        el.setAttribute("aria-label", "3D view of the hospital building");
         live.current = el;
         el.addEventListener("webglcontextlost", (e) => {
           if (live.current !== el) return; // the old canvas being disposed after a restart

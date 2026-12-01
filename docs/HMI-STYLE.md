@@ -100,7 +100,14 @@ Never display a frozen value as if it were live.
   allowed), or the label truncates on laptops where the rem shrinks but the text does not.
 - The type scale (sizes with their pixel floors, and each step's line height) is generated from `tokens.json`'s type
   groups into `tokens.css` (`npm run gen:tokens`); nothing in `globals.css` redefines it.
-- Micro labels: `text-2xs`, uppercase, 0.08 em tracking, `--ink-3`.
+- Line height and letter spacing are tokens too (`tokens.json` leading, tracking). Each `text-*` step carries its own
+  line height; where text needs another, the `leading-*` utilities are `leading-none` (1), `leading-tight` (1.25, stacked
+  two-line labels) and `leading-snug` (1.375, wrapped messages), and nothing else. Letter spacing: `tracking-tight`
+  (−0.02 em, display numerals), `tracking-normal`, `tracking-wide` (0.025 em, headline status words), `tracking-wider`
+  (0.05 em, upper-case 3D tags), `tracking-caps` (0.08 em, micro and caps labels). Tailwind's other steps are cleared,
+  so `leading-loose` or `tracking-widest` would draw nothing; the lint names the allowed ones. The stylesheets use the
+  same variables (`var(--tracking-caps)`, `var(--leading-none)`).
+- Micro labels: `text-2xs`, uppercase, `tracking-caps`, `--ink-3`.
 - Key values: large, light weight (`.big`), unit in a smaller `--ink-3` span (`.unit-sfx`, never under 11 px).
 - **Diagrams** (single-line, water schematic) are drawn in their own units inside `DiagramFrame`
   (`apps/hmi/src/systems/diagram.tsx`), with labels as `DText`:
@@ -260,8 +267,9 @@ new P1/P2 alarms are announced to screen readers through a live region.
 Every screen follows these since migration phase 3. Since 2026-12-01 `npm run lint` checks what a script can: the type
 scale (`lint:type`), token contrast (`lint:contrast`), the rules below (`lint:ds`: no `!` on classes, no raw
 `opacity-<n>`, no Tailwind palette colours, only the allowed arbitrary values, `@/ui` inputs, no `rowRem` on tables, no
-`title` attributes, and no CSS outside `@layer` in `globals.css` / `components.css`) and that `tokens.css` is current.
-Known debt is a ratchet in `scripts/ds-baseline.json` (renderer hex colours 40, Tailwind `leading-*`/`tracking-*` 40):
+`title` attributes, only the token `leading-*` / `tracking-*` steps, and no CSS outside `@layer` in `globals.css` /
+`components.css`) and that `tokens.css` is current. `rounded-full` is the `radius-full` token (999 px).
+Known debt is a ratchet in `scripts/ds-baseline.json` (renderer hex colours 40):
 a file may go down, never up; after cleaning one, `npm run lint:ds -- --update`. A line that must break a rule carries
 `lint-ds-ignore` with its reason.
 

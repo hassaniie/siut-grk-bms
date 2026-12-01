@@ -141,7 +141,7 @@
   .micro {
     font-size: var(--fs-2xs);
     line-height: 1rem;
-    letter-spacing: 0.08em;
+    letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     color: var(--ink-3);
     font-weight: 500;
@@ -152,8 +152,8 @@
   }
   .big {
     font-weight: 300;
-    letter-spacing: -0.02em;
-    line-height: 1;
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-none);
     /* a text-* size beside .big keeps this line height (Tailwind's sizes read --tw-leading); a leading-* class still wins */
     --tw-leading: 1;
   }
@@ -424,14 +424,14 @@
     margin-top: var(--space-1\.5);
     font-size: 2rem;
     font-weight: 300;
-    letter-spacing: -0.02em;
-    line-height: 1;
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-none);
     white-space: nowrap;
   }
   .vital-u {
     margin-left: var(--space-1);
     font-size: var(--fs-sm);
-    letter-spacing: 0;
+    letter-spacing: var(--tracking-normal);
     color: var(--ink-3);
   }
   .vital .vital-s {
@@ -736,7 +736,7 @@
     border-radius: var(--radius-xs);
     font-family: var(--font-mono);
     font-size: var(--fs-2xs);
-    line-height: 1;
+    line-height: var(--leading-none);
     color: var(--ink-3);
   }
   .login-hint {

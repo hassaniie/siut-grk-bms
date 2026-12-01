@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // Design-system lint: the rules in docs/HMI-STYLE.md §9 that a script can check, over apps/hmi/src.
-// Rules the code meets today fail on any new violation. Known debt (renderer colour literals, Tailwind's default
-// leading/tracking) is a ratchet: scripts/ds-baseline.json records today's count per file, a file may go down but never
+// Rules the code meets today fail on any new violation. Known debt (renderer colour literals) is a ratchet: scripts/ds-baseline.json records today's count per file, a file may go down but never
 // up, and `--update` rewrites the baseline after the debt shrinks.
 //   npm run lint:ds              the check
 //   npm run lint:ds -- --update  record the current ratchet counts (only lower them)
@@ -30,6 +29,7 @@ const isScene = (p) => rel(p).startsWith("scene/") || rel(p).startsWith("systems
 const classLiterals = (line) => (/className|cx\(|Class=|bodyClass|Class:/.test(line) ? line.match(/"[^"\n]*"|'[^'\n]*'|`[^`\n]*`/g) ?? [] : []).map((l) => l.replace(/\$\{[^}]*\}/g, " "));
 const ALLOWED_ARBITRARY = /^(?:grid-cols|grid-rows)-\[.+\]$|^(?:min-|max-)?[wh]-\[max\((?:[\d.]+rem,\s*[\d.]+px|[\d.]+px,\s*[\d.]+rem)\)\]$|^h-\[100dvh\]$/;
 
+const TYPE_TOKENS = new Set(["leading", "tracking"].flatMap((k) => JSON.parse(fs.readFileSync(path.resolve(here, "../apps/hmi/src/styles/tokens.json"), "utf8"))[k].tokens.map((t) => t.name)));
 /** hard rules: [id, applies to file?, per line → messages] */
 const RULES = [
   ["important", isTsx, (line) => classLiterals(line).flatMap((l) => [...l.matchAll(/(?:^["'`]|\s)!([a-z@[][\w:./\-[\]%()]*)/g)].map((m) => `\`!${m[1]}\`: a utility overrides a component without ! (both are layered)`))],
@@ -38,12 +38,13 @@ const RULES = [
   ["arbitrary", (p) => isTsx(p) && !isGallery(p), (line) => classLiterals(line).flatMap((l) => [...l.matchAll(/(?:^["'`]|\s)(?:[\w-]+:)*([a-z][\w-]*-\[[^\]\s]+\])/g)].filter((m) => !ALLOWED_ARBITRARY.test(m[1])).map((m) => `\`${m[1]}\`: arbitrary value; only grid templates, [max(rem,px)] floors and h-[100dvh] are allowed`))],
   ["native-input", (p) => isTsx(p) && !inUi(p) && !rel(p).startsWith("app/login/"), (line) => [...line.matchAll(/<(input|select|textarea)\b/g)].map((m) => `<${m[1]}>: use the @/ui inputs (TextField, Select, Slider, Checkbox …)`)],
   ["row-rem", (p) => isTsx(p) && !inUi(p) && !rel(p).endsWith("systems/kit.tsx"), (line) => (/<(?:DataTable|PagedTable)\b[^>]*\browRem=/.test(line) ? ["rowRem: table rows are row-h tall everywhere (dense makes the text smaller)"] : [])],
+  // leading-* and tracking-* are the tokens only (tokens.json leading, tracking): any other step generates no CSS at all
+  ["leading-tracking", isTsx, (line) => classLiterals(line).flatMap((l) => [...l.matchAll(/(?:^["'`]|\s)(?:[\w@-]+:)*((?:leading|tracking)-[a-z0-9]+)\b/g)].filter((m) => !TYPE_TOKENS.has(m[1])).map((m) => `\`${m[1]}\`: not a token; use ${[...TYPE_TOKENS].join(", ")}`))],
   ["title-attr", (p) => isTsx(p) && !isScene(p), (line) => (/<[a-z][\w.]*\b[^>]*\stitle=["{]/.test(line) && !/<(svg|iframe|abbr)\b/.test(line) ? ["title attribute: use Tooltip, or hint / reason on a Button"] : [])],
 ];
 /** ratchet rules: counted per file, may only go down */
 const RATCHET = [
   ["hex-colour", (p) => isTsx(p) && !rel(p).startsWith("styles/"), (line) => (/^\s*(\/\/|\*)/.test(line) ? [] : line.match(/#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?(?:[0-9a-fA-F]{2})?\b(?![\w-])/g) ?? [])],
-  ["tw-leading-tracking", isTsx, (line) => classLiterals(line).flatMap((l) => l.match(/\b(?:leading|tracking)-(?:none|tight|snug|normal|relaxed|loose|tighter|wide|wider|widest)\b/g) ?? [])],
 ];
 
 const problems = [];

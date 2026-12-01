@@ -36,7 +36,7 @@ const T = JSON.parse(fs.readFileSync(src, "utf8")) as Record<string, unknown> & 
 };
 
 /** Families written to :root, in this order. */
-const FAMILIES = ["spacing", "radius", "fontSize", "size", "layout", "breakpoint", "zIndex", "opacity", "duration", "easing", "borderWidth"];
+const FAMILIES = ["spacing", "radius", "fontSize", "leading", "tracking", "size", "layout", "breakpoint", "zIndex", "opacity", "duration", "easing", "borderWidth"];
 const themes = T.color.themes.map((t) => t.id);
 const REF = /^\{([^{}]+)\}$/;
 const NAME = /^[a-z0-9][a-z0-9.-]*$/;
@@ -116,8 +116,13 @@ lines.push("/* Tailwind utilities for the tokens: bg-panel, text-p1-text, border
 lines.push(
   "@theme inline {",
   ...semantic.map((t) => `  --color-${esc(t.name)}: var(--${esc(t.name)});`),
-  // rounded-full stays Tailwind's own; the others take the system's radius scale (xs chips, sm controls, md cards, lg dialogs)
-  ...keep("radius", ["radius-xs", "radius-sm", "radius-md", "radius-lg"]).map((t) => `  --${t.name}: var(--${t.name});`),
+  // the system's radius scale (xs chips, sm controls, md cards, lg dialogs, full pills and dots)
+  ...keep("radius", ["radius-xs", "radius-sm", "radius-md", "radius-lg", "radius-full"]).map((t) => `  --${t.name}: var(--${t.name});`),
+  // leading-* and tracking-* are the tokens only: Tailwind's own steps (leading-loose, tracking-widest …) are cleared
+  "  --leading-*: initial;",
+  ...family("leading").tokens.map((t) => `  --${t.name}: var(--${t.name});`),
+  "  --tracking-*: initial;",
+  ...family("tracking").tokens.map((t) => `  --${t.name}: var(--${t.name});`),
   ...shadows.map((t) => `  --shadow-${esc(t.name)}: var(--${esc(t.name)});`),
   // ease-linear stays Tailwind's own static utility
   ...keep("easing", ["ease-standard", "ease-enter", "ease-exit", "ease-steps"]).map((t) => `  --${t.name}: var(--${t.name});`),

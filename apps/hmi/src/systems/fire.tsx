@@ -186,7 +186,7 @@ function ZoneGrid({ compact, selected, onSelect }: { compact?: boolean; selected
             <div className="grid grid-cols-4 gap-1 border-t border-line pt-1.5 text-center">
               {[["Smoke", "Smk", st.smoke], ["Heat", "Heat", st.heat], ["MCP", "MCP", st.mcp], ["Snd", "Snd", `${st.sndOn ? st.sndOn + "/" : ""}${st.snd}`]].map(([l, short, v]) => (
                 <span key={String(l)} className="min-w-0">
-                  <span className="micro block text-2xs @max-3xs:!tracking-normal">
+                  <span className="micro block text-2xs @max-3xs:tracking-normal">
                     <span className="@max-3xs:hidden">{l}</span>
                     <span className="hidden @max-3xs:inline">{short}</span>
                   </span>

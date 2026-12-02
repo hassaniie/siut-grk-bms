@@ -39,13 +39,13 @@ export const UG_PIT: [number, number, number, number] = [27, 108.8, 78.5, 147.2]
 export const UG_ROOMS = new Set(["SUP-WH1", "SUP-WH2"]);
 const UG_DEPTH = Math.max(...SF.ugTanks.map((t) => t.depth));
 
-const pick = (id: string, floor: FloorId) => ({
+export const pick = (id: string, floor: FloorId) => ({
   onPointerMove: (e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); useView.getState().setHover({ kind: "device", id, x: e.nativeEvent.offsetX, y: e.nativeEvent.offsetY }); },
   onPointerOut: () => { if (useView.getState().hover?.kind === "device") useView.getState().setHover(null); },
   onClick: (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); if (e.delta > 6) return; useView.getState().selectDevice(id, floor); },
 });
-const useSelected = (id: string) => useView((s) => s.selection?.kind === "device" && s.selection.id === id);
-const useMotionOk = () => useView((s) => s.quality !== "low" && s.quality !== "control");
+export const useSelected = (id: string) => useView((s) => s.selection?.kind === "device" && s.selection.id === id);
+export const useMotionOk = () => useView((s) => s.quality !== "low" && s.quality !== "control");
 
 // ---------------------------------------------------------------- water inside a tank
 /** the water body (inner floor at y = 0), the level-switch marks on its side walls, and a surface that moves while the
@@ -243,7 +243,7 @@ type PartProps = { d: DeviceDef; pal: Palette3D; mats: Mats };
 const PIPE_Y = 0.45;
 
 /** a state material, recoloured from tags a few times a second */
-function useStateMat(pal: Palette3D, colour: () => string) {
+export function useStateMat(pal: Palette3D, colour: () => string) {
   const m = useMemo(() => new THREE.MeshBasicMaterial({ color: pal.devOff, toneMapped: false }), [pal]);
   useEffect(() => () => m.dispose(), [m]);
   const last = useRef(0);
@@ -255,7 +255,7 @@ function useStateMat(pal: Palette3D, colour: () => string) {
   return m;
 }
 
-function Outline({ id, size, y, pal }: { id: string; size: [number, number, number]; y: number; pal: Palette3D }) {
+export function Outline({ id, size, y, pal }: { id: string; size: [number, number, number]; y: number; pal: Palette3D }) {
   const selected = useSelected(id);
   const g = useMemo(() => new THREE.EdgesGeometry(new THREE.BoxGeometry(...size)), [size]);
   useEffect(() => () => g.dispose(), [g]);
@@ -518,7 +518,7 @@ const W_ID = {
   fm1: "RF.BMW.WT.FM01", ugt1: TANK_DEVICE["UGT-1"], ugt2: TANK_DEVICE["UGT-2"],
 };
 /** a pipe run: [x ft, y ft, height m] corners */
-type Run = { pts: [number, number, number][]; r: number; flow: () => number };
+export type Run = { pts: [number, number, number][]; r: number; flow: () => number };
 const PH = PIPE_Y * 1.4; // the inline devices' pipe centre (they are drawn at 1.4×)
 const pumped = () => tags.num(`${W_ID.p1}.flow`) + tags.num(`${W_ID.p2}.flow`);
 const muni = () => tags.num(`${W_ID.fm2}.flow`);
@@ -573,7 +573,9 @@ const tmpPS = new THREE.Vector3();
 const tmpPQ = new THREE.Quaternion();
 const UPY = new THREE.Vector3(0, 1, 0);
 
-function PipeRuns({ runs, pal }: { runs: Run[]; pal: Palette3D }) {
+/** pipes or cables along runs, with dots that move while each run's flow is above zero. Water pipes by default;
+ * cables pass their own colour, and a dot colour that may change (grid power, or orange on the generators). */
+export function PipeRuns({ runs, pal, pipe, dot, spacing = 1.2 }: { runs: Run[]; pal: Palette3D; pipe?: string; dot?: () => string; spacing?: number }) {
   const motionOk = useMotionOk();
   // straight segments as one merged mesh, with a ball at every corner
   const geo = useMemo(() => {
@@ -594,11 +596,11 @@ function PipeRuns({ runs, pal }: { runs: Run[]; pal: Palette3D }) {
     return { pipe: merge(...parts), paths, lens };
   }, [runs]);
   useEffect(() => () => geo.pipe.dispose(), [geo]);
-  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: pal.plantDuct, roughness: 0.45, metalness: 0.35 }), [pal]);
+  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: pipe ?? pal.plantDuct, roughness: 0.45, metalness: pipe ? 0.1 : 0.35 }), [pal, pipe]);
   const dotMat = useMemo(() => new THREE.MeshBasicMaterial({ color: pal.water, toneMapped: false }), [pal]);
   useEffect(() => () => { mat.dispose(); dotMat.dispose(); }, [mat, dotMat]);
-  // dots every 1.2 m along each run
-  const SP = 1.2;
+  // dots every `spacing` m along each run
+  const SP = spacing;
   const counts = geo.lens.map((l) => Math.max(1, Math.floor(l / SP)));
   const total = counts.reduce((a, b) => a + b, 0);
   const dots = useRef<THREE.InstancedMesh>(null);
@@ -630,6 +632,7 @@ function PipeRuns({ runs, pal }: { runs: Run[]; pal: Palette3D }) {
       }
     });
     m.instanceMatrix.needsUpdate = true;
+    if (dot) dotMat.color.set(dot());
     if (moving) markMotion(24);
   });
   return (

@@ -16,9 +16,10 @@ import type { ModelKey } from "./models/library";
 import { ModelSet } from "./models/ModelSet";
 import { PALETTES, type Palette3D } from "./palette";
 import { WaterPlant } from "./WaterPlant";
+import { EnergyPlant } from "./EnergyPlant";
 
 // Fire, HVAC, lighting and PA devices are drawn as models of the real devices (models/): shape says what a device is,
-// colour on its state part says its state. Water equipment is drawn by WaterPlant; energy equipment is still pins.
+// colour on its state part says its state. Water and energy equipment are drawn by WaterPlant and EnergyPlant.
 const MODEL_SYS: Partial<Record<SystemView, DeviceKind[]>> = {
   fire: ["smoke", "heat", "mcp", "sounder", "facp", "fa-controller"],
   // AHUs and condensing units are larger models of their own (HvacPlant)
@@ -51,7 +52,6 @@ export function modelOf(d: DeviceDef): ModelKey | null {
 
 type Shape = "dot" | "tile" | "box";
 const SYS_KINDS: Partial<Record<SystemView, { kinds: DeviceKind[]; shape: Shape; size: number }[]>> = {
-  energy: [{ kinds: ["meter", "ups", "mccb", "acb", "busbar", "pfi", "inverter"], shape: "box", size: 0.45 }],
 };
 
 const tmpC = new THREE.Color();
@@ -208,6 +208,7 @@ export function FloorPins({ floor }: { floor: Exclude<FloorId, "SITE"> | "SITE" 
       ))}
       {sys === "hvac" && <HvacPlant floor={floor} pal={pal} dark={theme === "dark"} motion={motion} />}
       {sys === "water" && (interior || floor === "SITE") && <WaterPlant floor={floor} pal={pal} />}
+      {sys === "energy" && (interior || floor === "SITE") && <EnergyPlant floor={floor} pal={pal} />}
       {sys === "pa" && <Ripples floor={floor} pal={pal} dark={theme === "dark"} />}
       {(sys === "fire" || sys === "overview") && <Smoke floor={floor} />}
     </group>

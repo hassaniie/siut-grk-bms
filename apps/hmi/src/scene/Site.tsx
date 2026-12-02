@@ -9,10 +9,12 @@ import { CUT } from "./floorState";
 import { markMotion } from "./frames";
 import { flatGeometry, H, prismsGeometry, rect, ringGeometry, shapeOf, X, Z } from "./geo";
 import { FT } from "@bms/shared";
+import { merge } from "./models/kit";
 import type { Palette3D } from "./palette";
 import { FloorPins } from "./Pins";
 import { Ghost, RoomTile, XrayRooms } from "./Building";
 import { UG_PIT, UG_ROOMS, UgTanks, WaterPipes } from "./WaterPlant";
+import { EnergyCables } from "./EnergyPlant";
 
 const SF = BUILDING.siteFeatures;
 
@@ -59,6 +61,7 @@ export function Site({ pal, xray = false }: { pal: Palette3D; xray?: boolean }) 
       {waterView && !hideSite && <UgTanks pal={pal} />}
       {waterView && !hideSite && <WaterPipes pal={pal} />}
       {sys === "energy" && !hideSite && <Trench pal={pal} />}
+      {sys === "energy" && !hideSite && <EnergyCables pal={pal} />}
     </group>
   );
 }
@@ -205,10 +208,26 @@ function Machine({ id, kind, r, pal }: { id: string; kind: string; r: [number, n
       mat.current.emissiveIntensity = load > 90 ? 0.4 : (load / 100) * 0.22;
     }
   });
+  const W = H(r[2] - r[0]), L = H(r[3] - r[1]), Hm = H(h);
+  // detail that says what the box is: a transformer's radiator fins and bushings, a genset's exhaust stack and louvres
+  const detail = useMemo(() => {
+    const parts: THREE.BufferGeometry[] = [];
+    if (kind === "transformer") {
+      const n = 9;
+      for (const side of [-1, 1]) for (let i = 0; i < n; i++) parts.push(new THREE.BoxGeometry(0.05, Hm * 0.7, 0.5).translate(side * (W / 2 + 0.25), -Hm * 0.05, -L * 0.4 + (L * 0.8 * i) / (n - 1)));
+      for (let i = -1; i <= 1; i++) parts.push(new THREE.CylinderGeometry(0.08, 0.11, 0.55, 10).translate(i * W * 0.22, Hm / 2 + 0.27, -L * 0.25));
+    } else if (kind === "genset") {
+      parts.push(new THREE.CylinderGeometry(0.16, 0.16, 1.4, 12).translate(W * 0.3, Hm / 2 + 0.7, L * 0.3));
+      for (let i = 0; i < 6; i++) parts.push(new THREE.BoxGeometry(0.02, Hm * 0.08, L * 0.5).translate(-W / 2 - 0.01, -Hm * 0.25 + i * Hm * 0.1, 0));
+    }
+    return parts.length ? merge(...parts) : null;
+  }, [kind, W, L, Hm]);
+  useEffect(() => () => detail?.dispose(), [detail]);
   return (
-    <mesh ref={ref} position={[X((r[0] + r[2]) / 2), H(h) / 2, Z((r[1] + r[3]) / 2)]} castShadow receiveShadow onClick={(e) => { if (e.delta > 6 || !dev) return; e.stopPropagation(); useView.getState().selectDevice(dev, "SITE"); }}>
+    <mesh ref={ref} position={[X((r[0] + r[2]) / 2), Hm / 2, Z((r[1] + r[3]) / 2)]} castShadow receiveShadow onClick={(e) => { if (e.delta > 6 || !dev) return; e.stopPropagation(); useView.getState().selectDevice(dev, "SITE"); }}>
       <boxGeometry args={[H(r[2] - r[0]), H(h), H(r[3] - r[1])]} />
       <meshStandardMaterial ref={mat} color={kind === "genset" ? pal.canopy : pal.equip} roughness={0.7} metalness={0.2} />
+      {detail && <mesh geometry={detail} castShadow raycast={() => null}><meshStandardMaterial color={pal.devDark} roughness={0.6} metalness={0.3} /></mesh>}
     </mesh>
   );
 }

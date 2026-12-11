@@ -38,13 +38,13 @@ export function demoUser(role: Role): UserInfo | null {
   return u ? { username: u.username, name: u.name, role: u.role } : null;
 }
 /** an access token bound to a server-side session (`sid`): it stops working when the session ends */
-export async function issueToken(u: UserInfo, sid: string): Promise<string> {
+export async function issueToken(u: UserInfo, sid: string, ttl: string = CONFIG.jwtTtl): Promise<string> {
   return new SignJWT({ name: u.name, role: u.role, sid })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(u.username)
     .setIssuedAt()
     .setIssuer("siut-grk-bms")
-    .setExpirationTime(CONFIG.jwtTtl)
+    .setExpirationTime(ttl)
     .sign(key);
 }
 /** the token's user and session id when its signature and expiry hold (the caller checks the session still exists) */

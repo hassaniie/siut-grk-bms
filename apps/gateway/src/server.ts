@@ -189,6 +189,13 @@ export async function startServer(deps: Deps) {
     return true;
   };
 
+  // a one-minute ticket for the live socket when the HMI's pages come from another host (hosted demo: the API is proxied
+  // through the HMI's host, so the session cookie belongs to that host and never reaches this one). The socket checks
+  // the ticket's session is still live, exactly as for the cookie.
+  app.post("/api/auth/ws-ticket", async (req) => {
+    const { sid, ...u } = reqUser(req);
+    return { token: await issueToken(u, sid, "60s") };
+  });
   app.get("/api/auth/me", async (req) => {
     const { sid: _sid, ...u } = reqUser(req);
     return u;

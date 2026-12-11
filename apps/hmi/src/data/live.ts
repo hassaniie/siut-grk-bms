@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { Alarm, BmsEvent, CERun, CommandResult, DevicesFile, Incident, Registry, ServerMsg, SimInfo } from "@bms/shared";
 import { buildRegistry } from "@bms/shared";
-import { api, wsUrl } from "./gateway";
+import { api, wsNeedsTicket, wsUrl } from "./gateway";
 import { useSession } from "./session";
 import { tags } from "./tags";
 
@@ -85,10 +85,26 @@ export async function connect() {
     return;
   }
   if (my !== gen || stopped) return; // superseded while the registry loaded
+  // hosted demo: the socket goes to another host than the pages, so it signs in with a one-minute ticket
+  let ticket: string | null = null;
+  if (wsNeedsTicket) {
+    try {
+      ticket = (await api<{ token: string }>("/api/auth/ws-ticket", { method: "POST" })).token;
+    } catch (e) {
+      if (my !== gen) return;
+      if ((e as { status?: number }).status === 401) { useSession.getState().expire(); return; }
+      scheduleReconnect();
+      return;
+    }
+    if (my !== gen || stopped) return;
+  }
   if (ws) detach(ws);
   const sock = new WebSocket(wsUrl());
   ws = sock;
-  sock.onopen = () => { retry = 0; };
+  sock.onopen = () => {
+    retry = 0;
+    if (ticket) sock.send(JSON.stringify({ t: "auth", token: ticket }));
+  };
   sock.onmessage = (ev) => { if (ws === sock) handle(JSON.parse(String(ev.data)) as ServerMsg); };
   sock.onclose = (ev) => {
     if (ws !== sock) return;

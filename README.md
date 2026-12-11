@@ -58,6 +58,26 @@ HMI: `NEXT_PUBLIC_GATEWAY_URL` when the gateway is not on the same host at port 
 reverse proxy that serves both (see [docs/INTEGRATION.md](docs/INTEGRATION.md#10-security-sessions-and-tls)). Serve the HMI
 and the gateway from the same site: the session cookie is SameSite=Strict.
 
+## Hosted demo (Vercel + Render)
+
+The HMI runs on Vercel and the gateway on Render. The BACnet bridge stays on site: it needs the building network.
+
+1. **Gateway on Render.** New → Blueprint → this repository (`render.yaml`). When asked for `BMS_ALLOWED_ORIGINS`,
+   give the HMI's Vercel address, e.g. `https://siut-grk-bms.vercel.app`. Note the service's address, e.g.
+   `https://siut-grk-bms-gateway.onrender.com`; `/api/health` there answers `{"ok":true,…}`.
+2. **HMI on Vercel.** Settings → Build and Deployment → Root Directory `apps/hmi` (`apps/hmi/vercel.json` installs
+   from the repository root). Settings → Environment Variables → `BMS_GATEWAY_ORIGIN` = the Render address, then
+   redeploy (it is read at build time).
+
+How they talk: Vercel forwards `/api/*` to the gateway, so the session cookie belongs to the Vercel domain and no browser
+blocks it as a cross-site cookie. Vercel cannot forward WebSockets, so the live socket goes straight to Render and signs
+in with a one-minute ticket from `POST /api/auth/ws-ticket`; Render checks the page's origin against
+`BMS_ALLOWED_ORIGINS`.
+
+The free Render plan sleeps after 15 idle minutes (the first visit then waits about a minute) and keeps nothing on disk,
+so the plant, alarms and history start afresh after a sleep or a deploy. With `BMS_DEMO=true` anyone with the address
+can sign in with a demo role and run scenarios: share the address only with the people the demo is for.
+
 ## What is in the demo
 
 **Sign-in:** the live 3D model on a guided tour (campus, main entrance, roof plant, dialysis wing, emergency) with site time, weather and headline vitals from the gateway; one-click demo roles (keys 1–5) or account sign-in, gateway link status and an audit notice.

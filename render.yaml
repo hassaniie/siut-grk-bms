@@ -1,0 +1,30 @@
+# Render blueprint: the BMS gateway for the hosted demo (the HMI is on Vercel, see apps/hmi/vercel.json).
+# Render → New → Blueprint → this repository. Fill in BMS_ALLOWED_ORIGINS when asked (the Vercel address).
+# The free plan sleeps after 15 idle minutes and has no disk: the simulated plant, alarms and history start afresh
+# after a sleep or a deploy. A paid plan with a disk mounted at BMS_DATA_DIR keeps them.
+services:
+  - type: web
+    name: siut-grk-bms-gateway
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start -w @bms/gateway
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: BMS_PORT
+        value: "10000"
+      # Render ends TLS in front of the gateway: trust its X-Forwarded-* headers (https, client address)
+      - key: BMS_TRUST_PROXY
+        value: "true"
+      # one-click role sign-in and the Scenario Director (anyone with the address can use them)
+      - key: BMS_DEMO
+        value: "true"
+      # the HMI's address, e.g. https://siut-grk-bms.vercel.app (comma-separate several)
+      - key: BMS_ALLOWED_ORIGINS
+        sync: false
+      - key: BMS_JWT_SECRET
+        generateValue: true
+      - key: BMS_JOURNAL_KEY
+        generateValue: true

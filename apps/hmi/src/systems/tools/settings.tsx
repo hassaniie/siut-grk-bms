@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import type { Bench3D, Permission, SessionInfo } from "@bms/shared";
 import { can, ROLE_LABEL, SCENARIOS } from "@bms/shared";
 import { toast } from "@/data/commands";
-import { api, gatewayUrl } from "@/data/gateway";
+import { api, gatewayName } from "@/data/gateway";
 import { disconnect, simNow, useLive } from "@/data/live";
 import { useSession } from "@/data/session";
 import { clock, dateStr, dateTime } from "@/lib/format";
@@ -220,7 +220,7 @@ function AboutCard() {
   return (
     <Card title="System" className="min-h-0 flex-1" bodyClass="flex flex-col">
       <div className="grid flex-none grid-cols-2 gap-x-4">
-        <Kv label="Gateway">{gatewayUrl()}</Kv>
+        <Kv label="Gateway">{gatewayName()}</Kv>
         <Kv label="Link">{conn}</Kv>
         <Kv label="Devices · points">{reg?.devices.length ?? 0} · {reg?.points.length.toLocaleString() ?? 0}</Kv>
         <GatewayHealth />
